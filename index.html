@@ -1,0 +1,3628 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>HYPER FPS DUEL - Warehouse</title>
+    <!-- PeerJS & Three.js -->
+    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --bg-top: #111827;
+            --bg-mid: #0b1120;
+            --bg-bot: #020617;
+            --card-bg: rgba(15, 23, 42, 0.94);
+            --card-border: rgba(71, 85, 105, 0.82);
+            --sub-bg: rgba(2, 6, 23, 0.82);
+            --text-main: #f8fafc;
+            --text-sub: #94a3b8;
+            --accent: #38bdf8;
+            --danger: #f43f5e;
+            --success: #10b981;
+            --gold: #fde047;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100vh;
+            height: 100dvh;
+            background-color: #020617;
+            background-image: radial-gradient(circle at top, var(--bg-top) 0%, var(--bg-mid) 52%, var(--bg-bot) 100%);
+            color: var(--text-main);
+            font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+            line-height: 1.4;
+            overflow: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: none;
+        }
+
+        .hidden {
+            display: none !important;
+            pointer-events: none !important;
+        }
+
+        button, input, a {
+            font-family: inherit;
+            outline: none;
+        }
+
+        button {
+            cursor: pointer;
+            border: none;
+            touch-action: manipulation;
+            transition: transform 0.1s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+        }
+
+        button:active:not(:disabled) {
+            transform: scale(0.96);
+        }
+
+        button:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        #game-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+            z-index: 1;
+            background: #020617;
+        }
+
+        .ui-shell {
+            position: fixed;
+            inset: 0;
+            z-index: 20;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 10px 12px 12px;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        .ui-shell.interactive-bg {
+            pointer-events: auto;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            background: radial-gradient(circle at top, rgba(17, 24, 39, 0.96) 0%, rgba(11, 17, 32, 0.97) 55%, rgba(2, 6, 23, 0.99) 100%);
+        }
+
+        .app-header {
+            width: 100%;
+            max-width: 520px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-bottom: 10px;
+            flex-shrink: 0;
+            pointer-events: auto;
+        }
+
+        .header-top-row {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .brand-wrap {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+            flex: 1;
+        }
+
+        .brand-logo {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #f43f5e 0%, #38bdf8 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 14px rgba(56, 189, 248, 0.35);
+            border: 1px solid rgba(253, 224, 71, 0.65);
+            font-weight: 900;
+            font-size: 16px;
+            flex-shrink: 0;
+        }
+
+        .brand-title {
+            font-size: 16px;
+            font-weight: 900;
+            letter-spacing: 0.05em;
+            color: #fde047;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            line-height: 1.15;
+        }
+
+        .brand-sub {
+            font-size: 10px;
+            color: var(--text-sub);
+            white-space: nowrap;
+        }
+
+        .header-controls {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .pill-btn {
+            background: rgba(30, 41, 59, 0.94);
+            border: 1px solid #475569;
+            color: #fde047;
+            padding: 6px 10px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            white-space: nowrap;
+        }
+
+        .leave-mini-btn {
+            background: rgba(136, 19, 55, 0.94);
+            border: 1px solid rgba(244, 63, 94, 0.65);
+            color: #ffe4e6;
+            padding: 6px 11px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+
+        .header-sub-row {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            background: rgba(15, 23, 42, 0.88);
+            border: 1px solid rgba(71, 85, 105, 0.72);
+            border-radius: 12px;
+            padding: 5px 10px;
+        }
+
+        .conn-badge {
+            font-size: 11px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: #e2e8f0;
+            white-space: nowrap;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #10b981;
+            flex-shrink: 0;
+        }
+        .status-dot.amber { background: #f59e0b; }
+        .status-dot.rose { background: #f43f5e; }
+        .status-dot.indigo { background: #818cf8; }
+
+        .room-copy-trigger {
+            background: rgba(30, 41, 59, 0.95);
+            border: 1px solid #475569;
+            padding: 4px 10px;
+            border-radius: 999px;
+            color: #cbd5e1;
+            font-size: 11px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            white-space: nowrap;
+        }
+
+        .room-id-mono {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            color: #34d399;
+            font-weight: 900;
+            letter-spacing: 0.06em;
+        }
+
+        .main-wrap {
+            width: 100%;
+            max-width: 480px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            pointer-events: auto;
+            padding-bottom: 18px;
+        }
+
+        .card-panel {
+            width: 100%;
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 18px;
+            padding: 16px;
+            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.65);
+        }
+
+        .sub-box {
+            background: var(--sub-bg);
+            border: 1px solid rgba(51, 65, 85, 0.85);
+            border-radius: 14px;
+            padding: 12px;
+            margin-bottom: 10px;
+        }
+
+        .field-label {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 12px;
+            font-weight: 800;
+            color: #cbd5e1;
+            margin-bottom: 5px;
+        }
+
+        .text-input {
+            width: 100%;
+            background: rgba(15, 23, 42, 0.96);
+            border: 1px solid #475569;
+            border-radius: 11px;
+            padding: 10px 12px;
+            font-size: 14px;
+            color: #ffffff;
+            user-select: text;
+            -webkit-user-select: text;
+        }
+        .text-input:focus { border-color: #38bdf8; }
+
+        /* セグメントボタン（赤/青/ランダム選択） */
+        .color-seg-group {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid #334155;
+            border-radius: 12px;
+            padding: 4px;
+        }
+        .color-seg-btn {
+            background: transparent;
+            color: #cbd5e1;
+            border: 1px solid transparent;
+            border-radius: 9px;
+            padding: 8px 4px;
+            font-size: 11px;
+            font-weight: 900;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            white-space: nowrap;
+        }
+        .color-seg-btn.active {
+            background: rgba(30, 41, 59, 0.98);
+            border-color: #fde047;
+            color: #fde047;
+            box-shadow: 0 2px 10px rgba(253, 224, 71, 0.18);
+        }
+        .color-seg-btn.active.red {
+            background: rgba(225, 29, 72, 0.28);
+            border-color: #f43f5e;
+            color: #fda4af;
+        }
+        .color-seg-btn.active.blue {
+            background: rgba(2, 132, 199, 0.28);
+            border-color: #38bdf8;
+            color: #bae6fd;
+        }
+
+        /* リザルト画面の再戦色設定（4択） */
+        .rematch-options-panel {
+            background: rgba(2, 6, 23, 0.72);
+            border: 1px solid #334155;
+            border-radius: 12px;
+            padding: 10px;
+            margin-bottom: 12px;
+            text-align: left;
+        }
+        .rematch-panel-title {
+            font-size: 11px;
+            font-weight: 900;
+            color: #fde047;
+            margin-bottom: 6px;
+            text-align: center;
+        }
+        .rematch-opt-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        .rematch-opt-btn {
+            width: 100%;
+            background: rgba(30, 41, 59, 0.8);
+            border: 1px solid #475569;
+            color: #e2e8f0;
+            border-radius: 9px;
+            padding: 8px 10px;
+            font-size: 12px;
+            font-weight: 800;
+            text-align: left;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .rematch-opt-btn.active {
+            background: rgba(2, 132, 199, 0.25);
+            border-color: #38bdf8;
+            color: #ffffff;
+            box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35);
+        }
+        .rematch-opt-btn.active.red {
+            background: rgba(225, 29, 72, 0.25);
+            border-color: #f43f5e;
+        }
+        .rematch-opt-btn.active.amber {
+            background: rgba(245, 158, 11, 0.22);
+            border-color: #fbbf24;
+        }
+
+        .room-input-row {
+            display: flex;
+            gap: 8px;
+        }
+
+        .room-code-input {
+            flex: 1;
+            min-width: 0;
+            background: rgba(15, 23, 42, 0.96);
+            border: 1px solid #475569;
+            border-radius: 11px;
+            padding: 10px 10px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 16px;
+            font-weight: 900;
+            letter-spacing: 0.14em;
+            text-align: center;
+            text-transform: uppercase;
+            color: #ffffff;
+            user-select: text;
+            -webkit-user-select: text;
+        }
+        .room-code-input:focus { border-color: #38bdf8; }
+
+        .btn-primary {
+            width: 100%;
+            background: linear-gradient(90deg, #059669 0%, #0284c7 100%);
+            color: #ffffff;
+            font-size: 14px;
+            font-weight: 900;
+            padding: 12px 16px;
+            border-radius: 12px;
+            box-shadow: 0 8px 20px rgba(2, 132, 199, 0.35);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-ai-start {
+            width: 100%;
+            background: linear-gradient(90deg, #4f46e5 0%, #9333ea 55%, #db2777 100%);
+            color: #ffffff;
+            font-size: 14px;
+            font-weight: 900;
+            padding: 12px 16px;
+            border-radius: 12px;
+            box-shadow: 0 8px 20px rgba(147, 51, 234, 0.35);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-sky {
+            background: #0284c7;
+            color: #ffffff;
+            font-size: 13px;
+            font-weight: 800;
+            padding: 10px 16px;
+            border-radius: 11px;
+            white-space: nowrap;
+        }
+
+        .btn-secondary {
+            width: 100%;
+            background: rgba(51, 65, 85, 0.92);
+            border: 1px solid #475569;
+            color: #f1f5f9;
+            font-size: 13px;
+            font-weight: 800;
+            padding: 11px 14px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .divider-line {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 11px 0;
+            color: #64748b;
+            font-size: 11px;
+            font-weight: 700;
+        }
+        .divider-line::before, .divider-line::after {
+            content: "";
+            flex: 1;
+            height: 1px;
+            background: #334155;
+        }
+
+        .wait-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 12px;
+            border-radius: 999px;
+            background: rgba(16, 185, 129, 0.16);
+            border: 1px solid rgba(16, 185, 129, 0.4);
+            color: #6ee7b7;
+            font-size: 11px;
+            font-weight: 800;
+            margin-bottom: 6px;
+        }
+
+        .big-room-id {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 28px;
+            font-weight: 900;
+            letter-spacing: 0.12em;
+            color: #ffffff;
+            margin: 2px 0 10px;
+            user-select: all;
+        }
+
+        .copy-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .btn-copy-main {
+            background: #059669;
+            color: #ffffff;
+            font-size: 12px;
+            font-weight: 800;
+            padding: 10px 8px;
+            border-radius: 11px;
+        }
+
+        .btn-copy-sub {
+            background: #334155;
+            color: #e2e8f0;
+            font-size: 12px;
+            font-weight: 800;
+            padding: 10px 8px;
+            border-radius: 11px;
+        }
+
+        .btn-invite-sns {
+            width: 100%;
+            background: linear-gradient(90deg, #06c755 0%, #0ea5e9 50%, #6366f1 100%);
+            color: #ffffff;
+            font-size: 12px;
+            font-weight: 900;
+            padding: 10px 14px;
+            border-radius: 11px;
+            margin-bottom: 10px;
+        }
+
+        .seat-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 6px 0;
+            font-size: 12px;
+            gap: 8px;
+        }
+        .seat-row + .seat-row { border-top: 1px solid #1e293b; }
+
+        .seat-badge {
+            font-size: 10px;
+            font-weight: 800;
+            padding: 3px 8px;
+            border-radius: 6px;
+            background: #1e293b;
+            color: #94a3b8;
+            white-space: nowrap;
+        }
+        .seat-badge.ready {
+            background: rgba(16, 185, 129, 0.24);
+            border: 1px solid rgba(16, 185, 129, 0.5);
+            color: #6ee7b7;
+        }
+
+        .wait-name-edit-box {
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px solid #1e293b;
+            display: flex;
+            gap: 6px;
+        }
+
+        .wait-name-input {
+            flex: 1;
+            min-width: 0;
+            background: rgba(15, 23, 42, 0.96);
+            border: 1px solid #475569;
+            border-radius: 9px;
+            padding: 7px 10px;
+            font-size: 13px;
+            font-weight: 700;
+            color: #fff;
+            user-select: text;
+        }
+
+        .btn-wait-name-edit {
+            background: #0284c7;
+            color: #fff;
+            font-size: 12px;
+            font-weight: 800;
+            padding: 7px 12px;
+            border-radius: 9px;
+        }
+
+        .stage-info-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-top: 6px;
+            padding: 10px 12px;
+            border-radius: 11px;
+            background: rgba(15, 23, 42, 0.95);
+            border: 1.5px solid #38bdf8;
+        }
+
+        .side-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 900;
+            letter-spacing: 0.04em;
+            white-space: nowrap;
+        }
+        .side-chip.red {
+            background: rgba(225, 29, 72, 0.25);
+            border: 1px solid #f43f5e;
+            color: #fda4af;
+        }
+        .side-chip.blue {
+            background: rgba(2, 132, 199, 0.25);
+            border: 1px solid #38bdf8;
+            color: #bae6fd;
+        }
+
+        .btn-ready-toggle {
+            width: 100%;
+            background: linear-gradient(90deg, #059669 0%, #10b981 100%);
+            color: #ffffff;
+            font-size: 14px;
+            font-weight: 900;
+            padding: 12px 16px;
+            border-radius: 13px;
+            box-shadow: 0 8px 22px rgba(16, 185, 129, 0.35);
+            margin-bottom: 8px;
+        }
+        .btn-ready-toggle.is-ready {
+            background: rgba(30, 41, 59, 0.96);
+            border: 1.5px solid #10b981;
+            color: #6ee7b7;
+            box-shadow: none;
+        }
+
+        /* FPS ゲーム画面 HUD & 操作系 */
+        #hud-layer {
+            position: fixed;
+            inset: 0;
+            z-index: 10;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        .hud-top-bar {
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            right: 8px;
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 8px;
+            pointer-events: none;
+            z-index: 17;
+        }
+
+        .hp-card {
+            flex: 1;
+            max-width: 165px;
+            background: rgba(15, 23, 42, 0.72);
+            border: 1px solid rgba(148, 163, 184, 0.45);
+            border-radius: 10px;
+            padding: 5px 8px;
+            backdrop-filter: blur(4px);
+        }
+
+        .hp-card-head {
+            display: flex;
+            justify-content: space-between;
+            font-size: 10px;
+            font-weight: 900;
+            margin-bottom: 3px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            gap: 4px;
+        }
+
+        .hp-track {
+            width: 100%;
+            height: 7px;
+            background: rgba(2, 6, 23, 0.85);
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .hp-fill {
+            height: 100%;
+            width: 100%;
+            transition: width 0.12s linear;
+        }
+        .hp-fill.self { background: linear-gradient(90deg, #10b981, #34d399); }
+        .hp-fill.enemy { background: linear-gradient(90deg, #e11d48, #fb7185); }
+
+        .hud-center-info {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            pointer-events: auto;
+        }
+
+        .hud-map-badge {
+            background: rgba(15, 23, 42, 0.78);
+            border: 1px solid rgba(253, 224, 71, 0.55);
+            color: #fde047;
+            font-size: 10px;
+            font-weight: 900;
+            padding: 3px 9px;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+
+        .hud-mini-actions {
+            display: flex;
+            gap: 5px;
+        }
+
+        .hud-icon-btn {
+            background: rgba(15, 23, 42, 0.78);
+            border: 1px solid rgba(148, 163, 184, 0.5);
+            color: #f8fafc;
+            font-size: 10px;
+            font-weight: 800;
+            padding: 3px 8px;
+            border-radius: 999px;
+        }
+
+        #crosshair {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 24px;
+            height: 24px;
+            pointer-events: none;
+            z-index: 12;
+            transition: transform 0.08s ease;
+        }
+        .ch-line {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.92);
+            box-shadow: 0 0 3px rgba(0, 0, 0, 0.9);
+            transition: background-color 0.08s ease;
+        }
+        .ch-top { width: 2px; height: 7px; top: 0; left: 11px; }
+        .ch-bot { width: 2px; height: 7px; bottom: 0; left: 11px; }
+        .ch-left { width: 7px; height: 2px; left: 0; top: 11px; }
+        .ch-right { width: 7px; height: 2px; right: 0; top: 11px; }
+        .ch-dot {
+            position: absolute;
+            width: 3px;
+            height: 3px;
+            border-radius: 50%;
+            background: #38bdf8;
+            top: 10.5px;
+            left: 10.5px;
+        }
+        #crosshair.target-locked {
+            transform: translate(-50%, -50%) scale(1.18);
+        }
+        #crosshair.target-locked .ch-line {
+            background: #f43f5e;
+            box-shadow: 0 0 6px #f43f5e;
+        }
+        #crosshair.target-locked .ch-dot {
+            background: #fde047;
+        }
+
+        #hit-marker {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(45deg);
+            width: 26px;
+            height: 26px;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.08s ease;
+            z-index: 13;
+        }
+        #hit-marker.show { opacity: 1; }
+        #hit-marker::before, #hit-marker::after {
+            content: "";
+            position: absolute;
+            background: #fde047;
+            box-shadow: 0 0 6px #f43f5e;
+        }
+        #hit-marker.kill::before, #hit-marker.kill::after { background: #f43f5e; }
+        #hit-marker::before { width: 26px; height: 3px; top: 11.5px; left: 0; }
+        #hit-marker::after { width: 3px; height: 26px; left: 11.5px; top: 0; }
+
+        #damage-vignette {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 14;
+            box-shadow: inset 0 0 90px 30px rgba(225, 29, 72, 0.85);
+            opacity: 0;
+            transition: opacity 0.16s ease;
+        }
+
+        #countdown-overlay {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+            z-index: 18;
+            background: rgba(2, 6, 23, 0.25);
+            transition: opacity 0.35s ease;
+        }
+        #countdown-text {
+            font-size: clamp(72px, 18vw, 132px);
+            font-weight: 900;
+            letter-spacing: 0.06em;
+            color: #fde047;
+            text-shadow: 0 8px 32px rgba(0, 0, 0, 0.85), 0 0 24px rgba(253, 224, 71, 0.55);
+            transform: scale(1);
+            transition: transform 0.22s ease, opacity 0.22s ease;
+        }
+        #countdown-text.go {
+            color: #34d399;
+            text-shadow: 0 8px 32px rgba(0, 0, 0, 0.85), 0 0 28px rgba(52, 211, 153, 0.75);
+        }
+        #countdown-sub {
+            font-size: 13px;
+            font-weight: 800;
+            color: #f8fafc;
+            background: rgba(15, 23, 42, 0.72);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            padding: 4px 12px;
+            border-radius: 999px;
+            margin-top: 6px;
+        }
+
+        .ammo-display {
+            position: absolute;
+            bottom: 14px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(15, 23, 42, 0.76);
+            border: 1px solid rgba(148, 163, 184, 0.48);
+            border-radius: 12px;
+            padding: 6px 16px;
+            text-align: center;
+            pointer-events: none;
+            z-index: 15;
+            backdrop-filter: blur(4px);
+            min-width: 112px;
+        }
+        .ammo-reload-status {
+            font-size: 11px;
+            font-weight: 800;
+            color: #fde047;
+            letter-spacing: 0.04em;
+            margin-bottom: 2px;
+        }
+        .ammo-count {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 20px;
+            font-weight: 900;
+            color: #f8fafc;
+            line-height: 1.1;
+        }
+        .auto-fire-pill {
+            display: inline-block;
+            font-size: 9px;
+            font-weight: 900;
+            color: #6ee7b7;
+            letter-spacing: 0.06em;
+            margin-top: 2px;
+        }
+
+        /* 全画面視点・照準エリア */
+        #aim-zone {
+            position: fixed;
+            inset: 0;
+            z-index: 9;
+            pointer-events: auto;
+            touch-action: none;
+        }
+
+        /* 常設・固定配置の丸型移動ジョイスティックパッド */
+        #joystick-pad {
+            position: fixed;
+            left: 20px;
+            bottom: 20px;
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(15, 23, 42, 0.5) 0%, rgba(15, 23, 42, 0.32) 70%, rgba(56, 189, 248, 0.2) 100%);
+            border: 2px solid rgba(148, 163, 184, 0.58);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), inset 0 0 18px rgba(56, 189, 248, 0.16);
+            backdrop-filter: blur(4px);
+            z-index: 16;
+            pointer-events: auto;
+            touch-action: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        #joystick-pad::before {
+            content: "MOVE";
+            position: absolute;
+            top: 9px;
+            font-size: 9px;
+            font-weight: 900;
+            letter-spacing: 0.1em;
+            color: rgba(226, 232, 240, 0.55);
+            pointer-events: none;
+        }
+        #joystick-pad.active {
+            border-color: rgba(56, 189, 248, 0.92);
+            box-shadow: 0 8px 28px rgba(56, 189, 248, 0.3), inset 0 0 22px rgba(56, 189, 248, 0.28);
+        }
+        #joystick-knob {
+            position: absolute;
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 35%, #7dd3fc 0%, #0284c7 85%);
+            border: 2px solid #e0f2fe;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            transition: transform 0.08s ease-out;
+        }
+        #joystick-pad.active #joystick-knob {
+            transition: none;
+        }
+
+        .action-cluster {
+            position: fixed;
+            right: 16px;
+            bottom: 18px;
+            z-index: 16;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            pointer-events: none;
+        }
+
+        .combat-btn-row {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            pointer-events: auto;
+        }
+
+        .fps-btn {
+            width: 66px;
+            height: 66px;
+            border-radius: 50%;
+            background: rgba(15, 23, 42, 0.78);
+            border: 2px solid rgba(255, 255, 255, 0.45);
+            color: #f8fafc;
+            font-size: 13px;
+            font-weight: 900;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            line-height: 1.05;
+            backdrop-filter: blur(4px);
+            touch-action: none;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+        }
+
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 60;
+            background: rgba(2, 6, 23, 0.86);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 14px;
+            overflow-y: auto;
+            pointer-events: auto;
+        }
+
+        .modal-box {
+            background: #0f172a;
+            border: 1px solid #475569;
+            border-radius: 18px;
+            max-width: 370px;
+            width: 100%;
+            padding: 18px;
+            text-align: center;
+            box-shadow: 0 24px 48px rgba(0, 0, 0, 0.82);
+        }
+
+        .modal-btn-row {
+            display: flex;
+            gap: 8px;
+            margin-top: 14px;
+        }
+        .modal-btn-row > button {
+            flex: 1;
+            padding: 11px;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: 800;
+        }
+
+        /* 感度スライダー */
+        .sens-display-row {
+            display: flex;
+            align-items: baseline;
+            justify-content: center;
+            gap: 8px;
+            margin: 10px 0 8px;
+        }
+        .sens-num {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 26px;
+            font-weight: 900;
+            color: #38bdf8;
+        }
+        .sens-level-badge {
+            font-size: 12px;
+            font-weight: 900;
+            padding: 3px 10px;
+            border-radius: 999px;
+            background: rgba(56, 189, 248, 0.2);
+            border: 1px solid rgba(56, 189, 248, 0.5);
+            color: #bae6fd;
+        }
+        .sens-slider {
+            width: 100%;
+            accent-color: #38bdf8;
+            height: 8px;
+            cursor: pointer;
+            margin: 8px 0;
+        }
+        .sens-ticks {
+            display: flex;
+            justify-content: space-between;
+            font-size: 10px;
+            color: #94a3b8;
+            font-weight: 700;
+        }
+
+        .sns-direct-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+            margin-top: 10px;
+        }
+        .sns-app-btn {
+            padding: 10px 6px;
+            border-radius: 11px;
+            font-size: 12px;
+            font-weight: 900;
+            color: #ffffff;
+            text-decoration: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+        }
+        .sns-app-btn.line { background: #06c755; }
+        .sns-app-btn.x { background: #090d16; border: 1px solid #475569; }
+
+        .toast-container {
+            position: fixed;
+            top: 52px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 95;
+            width: 90%;
+            max-width: 360px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            pointer-events: none;
+        }
+        .toast-item {
+            background: #1e293b;
+            border: 1px solid #475569;
+            color: #fff;
+            padding: 8px 12px;
+            border-radius: 11px;
+            font-size: 12px;
+            font-weight: 800;
+            text-align: center;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.65);
+        }
+        .toast-item.success { background: #064e3b; border-color: #10b981; color: #d1fae5; }
+        .toast-item.warning { background: #78350f; border-color: #f59e0b; color: #fef3c7; }
+        .toast-item.error { background: #881337; border-color: #f43f5e; color: #ffe4e6; }
+
+        .result-badge {
+            display: inline-block;
+            padding: 4px 14px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 900;
+            letter-spacing: 0.08em;
+            margin-bottom: 6px;
+        }
+        .result-badge.win { background: rgba(16, 185, 129, 0.22); border: 1px solid #10b981; color: #6ee7b7; }
+        .result-badge.lose { background: rgba(244, 63, 94, 0.22); border: 1px solid #f43f5e; color: #fda4af; }
+    </style>
+</head>
+<body>
+    <canvas id="game-canvas"></canvas>
+
+    <!-- HUD レイヤー（対局中のみ表示） -->
+    <div id="hud-layer" class="hidden">
+        <div class="hud-top-bar">
+            <div class="hp-card">
+                <div class="hp-card-head">
+                    <span id="hud-self-name" style="color:#6ee7b7;">🔴 あなた</span>
+                    <span id="hud-self-hp-text" style="color:#fde047;">100</span>
+                </div>
+                <div class="hp-track"><div id="hud-self-hp-bar" class="hp-fill self"></div></div>
+            </div>
+
+            <div class="hud-center-info">
+                <div id="hud-map-badge" class="hud-map-badge">ウェアハウス</div>
+                <div class="hud-mini-actions">
+                    <button id="btn-hud-settings" type="button" class="hud-icon-btn" title="感度設定">⚙️</button>
+                    <button id="btn-hud-sound" type="button" class="hud-icon-btn">🔊</button>
+                    <button id="btn-hud-leave" type="button" class="hud-icon-btn" style="color:#fda4af;">退出</button>
+                </div>
+            </div>
+
+            <div class="hp-card">
+                <div class="hp-card-head">
+                    <span id="hud-enemy-name" style="color:#fda4af;">🔵 相手</span>
+                    <span id="hud-enemy-hp-text" style="color:#fde047;">100</span>
+                </div>
+                <div class="hp-track"><div id="hud-enemy-hp-bar" class="hp-fill enemy"></div></div>
+            </div>
+        </div>
+
+        <div id="crosshair">
+            <div class="ch-line ch-top"></div>
+            <div class="ch-line ch-bot"></div>
+            <div class="ch-line ch-left"></div>
+            <div class="ch-line ch-right"></div>
+            <div class="ch-dot"></div>
+        </div>
+
+        <div id="hit-marker"></div>
+        <div id="damage-vignette"></div>
+
+        <!-- 試合開始カウントダウン演出 -->
+        <div id="countdown-overlay" class="hidden">
+            <div id="countdown-text">3</div>
+            <div id="countdown-sub">準備してください</div>
+        </div>
+
+        <!-- 残弾数＆リロード表示 -->
+        <div class="ammo-display">
+            <div id="hud-reload-status" class="ammo-reload-status hidden">リロード中...</div>
+            <div id="hud-ammo-text" class="ammo-count">30 / 30</div>
+            <div class="auto-fire-pill">AUTO FIRE</div>
+        </div>
+
+        <!-- パッド以外の画面全体＝純粋な視点・照準エリア -->
+        <div id="aim-zone"></div>
+
+        <!-- 常設・固定配置の丸型移動パッド（バーチャルジョイスティック） -->
+        <div id="joystick-pad" aria-label="移動パッド">
+            <div id="joystick-knob"></div>
+        </div>
+
+        <!-- リロードボタン -->
+        <div class="action-cluster">
+            <div class="combat-btn-row">
+                <button id="btn-reload" type="button" class="fps-btn">R<br><span style="font-size:9px;">リロード</span></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ロビー・待機画面オーバーレイ -->
+    <div id="ui-shell" class="ui-shell interactive-bg">
+        <header class="app-header">
+            <div class="header-top-row">
+                <div class="brand-wrap">
+                    <div class="brand-logo">🎯</div>
+                    <div style="min-width:0;">
+                        <div class="brand-title">HYPER FPS DUEL</div>
+                        <div class="brand-sub">P2P 1vs1 オンライン3D FPS</div>
+                    </div>
+                </div>
+                <div class="header-controls">
+                    <button id="btn-open-settings" type="button" class="pill-btn" title="操作設定">
+                        <span>⚙️</span>
+                        <span>設定</span>
+                    </button>
+                    <button id="btn-toggle-sound" type="button" class="pill-btn">
+                        <span id="sound-icon">🔊</span>
+                        <span id="sound-label">音ON</span>
+                    </button>
+                    <button id="btn-leave-room" type="button" class="leave-mini-btn hidden">退出</button>
+                </div>
+            </div>
+
+            <div id="header-sub-bar" class="header-sub-row hidden">
+                <div class="conn-badge">
+                    <span id="conn-status-dot" class="status-dot"></span>
+                    <span id="conn-status-text">接続待ち</span>
+                </div>
+                <button id="btn-header-copy-room" type="button" class="room-copy-trigger">
+                    <span>ID:</span>
+                    <span id="header-room-id" class="room-id-mono">--------</span>
+                    <span>📋</span>
+                </button>
+            </div>
+        </header>
+
+        <main class="main-wrap">
+            <!-- ロビー画面 -->
+            <section id="screenLobby" class="card-panel">
+                <div style="text-align:center;margin-bottom:10px;">
+                    <h1 style="font-size:17px;font-weight:900;color:#fff;">友達と1vs1 FPSオンライン対戦</h1>
+                </div>
+
+                <div style="margin-bottom:10px;">
+                    <label class="field-label" for="input-player-name">
+                        <span>👤 あなたのニックネーム（最大16文字）</span>
+                    </label>
+                    <input type="text" id="input-player-name" class="text-input" maxlength="16" placeholder="未入力可（ランダム動物名）">
+                </div>
+
+                <!-- 自分の色選択セグメント -->
+                <div class="sub-box">
+                    <div class="field-label" style="margin-bottom:6px;">
+                        <span>🎨 自分の色を選択</span>
+                    </div>
+                    <div class="color-seg-group" id="lobby-color-seg">
+                        <button type="button" class="color-seg-btn red active" data-color-choice="red">🔴 赤</button>
+                        <button type="button" class="color-seg-btn blue" data-color-choice="blue">🔵 青</button>
+                        <button type="button" class="color-seg-btn" data-color-choice="random">🎲 ランダム</button>
+                    </div>
+                    <p style="font-size:10px;color:#94a3b8;margin-top:6px;text-align:center;">
+                        ルーム作成時・AI対戦時に適用されます（相手は自動で逆の色）
+                    </p>
+                </div>
+
+                <div class="sub-box">
+                    <button id="btn-create-room" type="button" class="btn-primary">
+                        <span>＋ 新しい対戦ルームを作成</span>
+                    </button>
+                </div>
+
+                <div style="margin-bottom:10px;">
+                    <label class="field-label" for="input-room-id">
+                        <span>🚪 ルームIDを入力して参加</span>
+                    </label>
+                    <div class="room-input-row">
+                        <input type="text" id="input-room-id" class="room-code-input" maxlength="8" placeholder="A7K9M2X4">
+                        <button id="btn-join-room" type="button" class="btn-sky">参加する</button>
+                    </div>
+                </div>
+
+                <div class="divider-line">練習・動作テスト用</div>
+
+                <button id="btn-ai-mode" type="button" class="btn-ai-start">
+                    <span>🤖 AI対戦（練習・動作テスト用）</span>
+                </button>
+                <p style="font-size:10px;color:#94a3b8;text-align:center;margin-top:6px;">
+                    照準を合わせるだけで自動射撃！<br>
+                    スマホ: 左下丸パッドで移動 / それ以外の画面ドラッグで照準<br>
+                    PC: WASD移動 / マウスドラッグ視点 / Rリロード
+                </p>
+            </section>
+
+            <!-- 待機＆戦闘前準備画面（ウェアハウス固定・🔴/🔵 表記統一） -->
+            <section id="screenWaiting" class="card-panel hidden" style="text-align:center;">
+                <div class="wait-pill">
+                    <span id="wait-status-dot" class="status-dot"></span>
+                    <span id="wait-status-text">対戦相手の入室を待っています</span>
+                </div>
+
+                <div id="waiting-online-id-area">
+                    <p style="font-size:10px;color:#94a3b8;">ルームID</p>
+                    <div id="waiting-room-id" class="big-room-id">--------</div>
+
+                    <div class="copy-grid">
+                        <button id="btn-copy-link" type="button" class="btn-copy-main">🔗 招待リンクコピー</button>
+                        <button id="btn-copy-id" type="button" class="btn-copy-sub">📋 IDだけコピー</button>
+                    </div>
+                    <button id="btn-invite-sns" type="button" class="btn-invite-sns">📲 SNSで招待（LINE / X）</button>
+                </div>
+
+                <div class="sub-box" style="text-align:left;">
+                    <div class="seat-row">
+                        <span id="wait-red-label">🔴 赤: <strong id="wait-red-name">-</strong></span>
+                        <span id="wait-red-badge" class="seat-badge">待機中</span>
+                    </div>
+                    <div class="seat-row">
+                        <span id="wait-blue-label">🔵 青: <strong id="wait-blue-name">-</strong></span>
+                        <span id="wait-blue-badge" class="seat-badge">未入室</span>
+                    </div>
+                    <div id="wait-name-edit-wrap" class="wait-name-edit-box">
+                        <input type="text" id="input-waiting-name" class="wait-name-input" maxlength="16" placeholder="名前を変更">
+                        <button id="btn-waiting-name-edit" type="button" class="btn-wait-name-edit">変更</button>
+                    </div>
+                </div>
+
+                <!-- ステージ固定表示 -->
+                <div class="sub-box" style="text-align:left;">
+                    <div style="font-size:11px;font-weight:900;color:#fde047;">🗺️ ステージ：ウェアハウス</div>
+                </div>
+
+                <button id="btn-toggle-ready" type="button" class="btn-ready-toggle">
+                    <span id="btn-toggle-ready-text">✅ 準備完了（出撃）</span>
+                </button>
+                <button id="btn-waiting-leave" type="button" class="btn-secondary">← ホームへ戻る</button>
+            </section>
+        </main>
+    </div>
+
+    <!-- トースト -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- 操作感度 設定モーダル -->
+    <div id="settings-modal" class="modal-backdrop hidden">
+        <div class="modal-box">
+            <h3 style="font-size:16px;font-weight:900;margin-bottom:4px;">⚙️ 操作感度の設定</h3>
+            <p style="font-size:11px;color:#94a3b8;">視点・照準の動く速さを調整できます（自動保存）</p>
+
+            <div class="sens-display-row">
+                <span id="sens-value-text" class="sens-num">1.00x</span>
+                <span id="sens-level-badge" class="sens-level-badge">中</span>
+            </div>
+
+            <input type="range" id="sens-slider" class="sens-slider" min="0.4" max="2.2" step="0.05" value="1.0">
+            <div class="sens-ticks">
+                <span>低 (0.4x)</span>
+                <span>中 (1.0x)</span>
+                <span>高 (2.2x)</span>
+            </div>
+
+            <div class="modal-btn-row">
+                <button id="btn-reset-sens" type="button" style="background:#334155;color:#e2e8f0;">標準に戻す</button>
+                <button id="btn-close-settings" type="button" style="background:#0284c7;color:#fff;">完了</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 退出確認モーダル -->
+    <div id="leave-modal" class="modal-backdrop hidden">
+        <div class="modal-box">
+            <h3 style="font-size:16px;font-weight:900;margin-bottom:6px;">退出しますか？</h3>
+            <p style="font-size:12px;color:#94a3b8;">現在のルーム・対戦から退出してホーム画面へ戻ります。</p>
+            <div class="modal-btn-row">
+                <button id="btn-cancel-leave" type="button" style="background:#334155;color:#fff;">キャンセル</button>
+                <button id="btn-confirm-leave" type="button" style="background:#e11d48;color:#fff;">退出する</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SNS招待モーダル -->
+    <div id="sns-invite-modal" class="modal-backdrop hidden">
+        <div class="modal-box">
+            <h3 style="font-size:16px;font-weight:900;margin-bottom:6px;">📲 SNSで友達を招待</h3>
+            <p style="font-size:12px;color:#94a3b8;">送りたいアプリを選択してください</p>
+            <div class="sns-direct-grid">
+                <a id="btn-sns-direct-line" href="https://line.me/R/share" target="_top" rel="noopener noreferrer" class="sns-app-btn line">
+                    <span style="font-size:16px;">💬</span><span>LINE</span>
+                </a>
+                <a id="btn-sns-direct-x" href="https://x.com/intent/post" target="_top" rel="noopener noreferrer" class="sns-app-btn x">
+                    <span style="font-size:16px;">𝕏</span><span>X</span>
+                </a>
+            </div>
+            <button id="btn-sns-copy-all" type="button" class="btn-copy-main" style="width:100%;margin-top:10px;">
+                📋 招待文＋URLをコピーする
+            </button>
+            <div class="modal-btn-row">
+                <button id="btn-close-sns-modal" type="button" style="background:#334155;color:#fff;">閉じる</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- リザルトモーダル -->
+    <div id="resultModal" class="modal-backdrop hidden">
+        <div class="modal-box">
+            <div id="result-badge" class="result-badge win">VICTORY</div>
+            <h2 id="result-title" style="font-size:20px;font-weight:900;margin-bottom:4px;">勝利！</h2>
+            <p id="result-desc" style="font-size:12px;color:#cbd5e1;margin-bottom:12px;">相手を倒しました！</p>
+
+            <!-- オンライン対戦用：次の対戦の色設定（4択） -->
+            <div id="rematch-online-panel" class="rematch-options-panel hidden">
+                <div class="rematch-panel-title">次の対戦の色設定</div>
+                <div class="rematch-opt-grid" id="rematch-opt-grid">
+                    <button type="button" class="rematch-opt-btn red" data-rematch-mode="self_red">
+                        <span>🔴 自分が赤で始める</span>
+                    </button>
+                    <button type="button" class="rematch-opt-btn" data-rematch-mode="self_blue">
+                        <span>🔵 自分が青で始める</span>
+                    </button>
+                    <button type="button" class="rematch-opt-btn amber active" data-rematch-mode="swap">
+                        <span>🔄 前回と色を入れ替えて始める</span>
+                    </button>
+                    <button type="button" class="rematch-opt-btn" data-rematch-mode="random">
+                        <span>🎲 ランダムで決める</span>
+                    </button>
+                </div>
+            </div>
+
+            <button id="btn-result-rematch" type="button" class="btn-primary" style="margin-bottom:8px;">
+                🔄 もう一戦する（赤・青交代）
+            </button>
+            <button id="btn-result-lobby" type="button" class="btn-secondary">
+                退出してホームへ戻る
+            </button>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            // =========================================================
+            // 1. 定数・部位別ダメージスペック・ウェアハウス定義
+            // =========================================================
+            const PEER_PREFIX = 'hyper-fps-duel-';
+            const ROOM_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+            const ROOM_ID_LENGTH = 8;
+            const PLAYER_HEIGHT = 1.7;
+            const PLAYER_RADIUS = 0.42;
+            const AUTO_STEP_HEIGHT = 1.3;
+            const GRAVITY = 24;
+            const MOVE_SPEED = 8.4;
+
+            // 感度ベース値
+            const BASE_TOUCH_SENS = 0.0085;
+            const BASE_MOUSE_SENS = 0.0068;
+            const SENS_STORAGE_KEY = 'hyper_fps_sens';
+
+            // 銃（Viewmodel）の右下・腰撃ち基準ポジション＆角度
+            const GUN_BASE_POS = { x: 0.28, y: -0.24, z: -0.48 };
+            const GUN_BASE_ROT = { x: 0, y: 0.04, z: 0 };
+
+            const PEER_CONFIG = {
+                debug: 0,
+                config: {
+                    iceServers: [
+                        { urls: 'stun:stun.l.google.com:19302' },
+                        { urls: 'stun:stun1.l.google.com:19302' },
+                        { urls: 'stun:global.stun.twilio.com:3478' }
+                    ]
+                }
+            };
+
+            const PERSONALITY_LIST = ['クールな', '鋭い', '勇敢な', '冷静な', '素早い', '陽気な', '頼もしい', '大胆な', 'かしこい', '元気な'];
+            const ANIMAL_LIST = ['オオカミ', 'ハヤブサ', 'パンダ', 'ライオン', 'キツネ', 'トラ', 'シャチ', 'ペンギン', 'フクロウ', 'シバイヌ'];
+
+            const MAPS = {
+                warehouse: {
+                    name: 'ウェアハウス',
+                    redSpawn: [-41.5, 0, 0],
+                    redYaw: -Math.PI / 2,   // +X（中央・青側）向き
+                    blueSpawn: [41.5, 0, 0],
+                    blueYaw: Math.PI / 2    // -X（中央・赤側）向き
+                }
+            };
+
+            const WEAPON_SPEC = {
+                dmgHead: 15,   // 頭（約7発）
+                dmgBody: 10,   // 胴体（10発）
+                dmgLeg: 7,     // 足（約15発）
+                fireRate: 115,
+                mag: 30,
+                reloadMs: 1450,
+                recoil: 0.011,
+                range: 120
+            };
+
+            // =========================================================
+            // 2. ゲーム＆通信ステート（1 = 赤, 2 = 青）
+            // =========================================================
+            let playMode = 'online';
+            let phase = 'lobby'; // lobby | waiting | countdown | playing | finished
+            let isHost = false;
+            let lobbyColorChoice = 'red'; // 'red' | 'blue' | 'random'
+            let hostColor = 1;            // 1 = 赤, 2 = 青
+            let rematchSelection = { mode: 'swap', initiatorColor: 1 };
+            let matchCount = 0;
+
+            let sensMultiplier = loadSensitivity();
+
+            let peer = null;
+            let conn = null;
+            let currentRoomId = '';
+            let intentionalLeave = false;
+            let soundEnabled = true;
+
+            let myName = '';
+            let oppName = '対戦相手';
+            let myReady = false;
+            let oppReady = false;
+
+            let heartbeatTimer = null;
+            let guestRetryTimer = null;
+            let countdownTimer = null;
+            let lastPongAt = Date.now();
+            let lastStateSentAt = 0;
+            let enemyHpHideAt = 0;
+
+            const player = {
+                pos: new THREE.Vector3(-41.5, PLAYER_HEIGHT, 0),
+                footY: 0,
+                velY: 0,
+                yaw: -Math.PI / 2,
+                pitch: 0,
+                hp: 100,
+                grounded: true,
+                ammo: WEAPON_SPEC.mag,
+                reloading: false,
+                reloadEnd: 0,
+                nextFireAt: 0,
+                recoilKick: 0,
+                walkBob: 0
+            };
+
+            const enemy = {
+                pos: new THREE.Vector3(41.5, 0, 0),
+                targetPos: new THREE.Vector3(41.5, 0, 0),
+                prevPos: new THREE.Vector3(41.5, 0, 0),
+                yaw: Math.PI / 2,
+                hp: 100,
+                walkPhase: 0,
+                aiNextMoveAt: 0,
+                aiDir: new THREE.Vector3(-1, 0, 0),
+                aiStrafeSign: 1,
+                aiNextStrafeFlip: 0,
+                aiNextFireAt: 0
+            };
+
+            const keys = {};
+            let joyTouchId = null;
+            let joyMouseActive = false;
+            let joyCenter = { x: 0, y: 0 };
+            let joyVec = { x: 0, y: 0 };
+            let lookTouchId = null;
+            let lookLast = { x: 0, y: 0 };
+            let mouseLooking = false;
+
+            let scene, camera, renderer;
+            let mapGroup = null;
+            let solidMeshes = [];
+            let colliders = [];
+            let obbContainers = [];
+            let viewModelGroup = null;
+            // 敵兵士モデル関連
+            let enemyGroup = null;
+            let enemyHitMeshes = [];
+            let enemyLeftLegPivot = null;
+            let enemyRightLegPivot = null;
+            let enemyTeamPatchMats = [];
+            let enemyHpSprite = null, enemyHpCanvas = null, enemyHpCtx = null;
+            let tracerLines = [];
+            let lastFrameTime = performance.now();
+
+            // =========================================================
+            // 3. ユーティリティ & 色管理・感度設定
+            // =========================================================
+            function loadSensitivity() {
+                try {
+                    const saved = parseFloat(localStorage.getItem(SENS_STORAGE_KEY));
+                    if (!Number.isNaN(saved) && saved >= 0.4 && saved <= 2.2) return saved;
+                } catch (e) {}
+                return 1.0;
+            }
+
+            function saveSensitivity(val) {
+                sensMultiplier = Math.max(0.4, Math.min(2.2, Math.round(val * 20) / 20));
+                try {
+                    localStorage.setItem(SENS_STORAGE_KEY, String(sensMultiplier));
+                } catch (e) {}
+                updateSensitivityUI();
+            }
+
+            function getSensLabel(val) {
+                if (val <= 0.65) return '低';
+                if (val <= 0.85) return 'やや低';
+                if (val <= 1.2) return '中';
+                if (val <= 1.6) return 'やや高';
+                return '高';
+            }
+
+            function updateSensitivityUI() {
+                const slider = document.getElementById('sens-slider');
+                const num = document.getElementById('sens-value-text');
+                const badge = document.getElementById('sens-level-badge');
+                if (slider) slider.value = String(sensMultiplier);
+                if (num) num.textContent = `${sensMultiplier.toFixed(2)}x`;
+                if (badge) badge.textContent = getSensLabel(sensMultiplier);
+            }
+
+            function getMyColorNum() {
+                return isHost ? hostColor : (hostColor === 1 ? 2 : 1);
+            }
+
+            function getOppColorNum() {
+                return getMyColorNum() === 1 ? 2 : 1;
+            }
+
+            function getMySide() {
+                return getMyColorNum() === 1 ? 'red' : 'blue';
+            }
+
+            function resolveColorChoice(choice) {
+                if (choice === 'red') return 1;
+                if (choice === 'blue') return 2;
+                return Math.random() < 0.5 ? 1 : 2;
+            }
+
+            function resolveNextHostColor() {
+                const sel = rematchSelection || { mode: 'swap', initiatorColor: hostColor };
+                if (sel.mode === 'swap') return hostColor === 1 ? 2 : 1;
+                if (sel.mode === 'random') return Math.random() < 0.5 ? 1 : 2;
+                const initiator = sel.initiatorColor || hostColor;
+                const targetInitiatorColor = sel.mode === 'self_red' ? 1 : 2;
+                if (initiator === hostColor) return targetInitiatorColor;
+                return targetInitiatorColor === 1 ? 2 : 1;
+            }
+
+            function getLocalDisplayRematchMode() {
+                const sel = rematchSelection || { mode: 'swap', initiatorColor: getMyColorNum() };
+                if (sel.mode === 'swap' || sel.mode === 'random') return sel.mode;
+                const isMeInitiator = sel.initiatorColor === getMyColorNum();
+                if (isMeInitiator) return sel.mode;
+                return sel.mode === 'self_red' ? 'self_blue' : 'self_red';
+            }
+
+            function renderRematchOptionsUI() {
+                const localMode = getLocalDisplayRematchMode();
+                document.querySelectorAll('#rematch-opt-grid .rematch-opt-btn').forEach(btn => {
+                    btn.classList.toggle('active', btn.dataset.rematchMode === localMode);
+                });
+            }
+
+            let audioCtx = null;
+            function getAudioCtx() {
+                if (!audioCtx) {
+                    const AC = window.AudioContext || window.webkitAudioContext;
+                    if (AC) audioCtx = new AC();
+                }
+                if (audioCtx && audioCtx.state === 'suspended') {
+                    audioCtx.resume().catch(() => {});
+                }
+                return audioCtx;
+            }
+
+            function playSfx(type) {
+                if (!soundEnabled) return;
+                const ctx = getAudioCtx();
+                if (!ctx) return;
+                const now = ctx.currentTime;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+
+                if (type === 'ar') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(215, now);
+                    osc.frequency.exponentialRampToValueAtTime(48, now + 0.08);
+                    gain.gain.setValueAtTime(0.18, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+                    osc.connect(gain); gain.connect(ctx.destination);
+                    osc.start(now); osc.stop(now + 0.09);
+                } else if (type === 'hit') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(1180, now);
+                    osc.frequency.exponentialRampToValueAtTime(640, now + 0.06);
+                    gain.gain.setValueAtTime(0.16, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+                    osc.connect(gain); gain.connect(ctx.destination);
+                    osc.start(now); osc.stop(now + 0.07);
+                } else if (type === 'reload') {
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(420, now);
+                    osc.frequency.setValueAtTime(640, now + 0.09);
+                    gain.gain.setValueAtTime(0.08, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+                    osc.connect(gain); gain.connect(ctx.destination);
+                    osc.start(now); osc.stop(now + 0.19);
+                } else if (type === 'beep') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(520, now);
+                    gain.gain.setValueAtTime(0.14, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+                    osc.connect(gain); gain.connect(ctx.destination);
+                    osc.start(now); osc.stop(now + 0.15);
+                } else if (type === 'go') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(880, now);
+                    osc.frequency.exponentialRampToValueAtTime(1040, now + 0.2);
+                    gain.gain.setValueAtTime(0.2, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+                    osc.connect(gain); gain.connect(ctx.destination);
+                    osc.start(now); osc.stop(now + 0.3);
+                }
+            }
+
+            function randomName() {
+                return PERSONALITY_LIST[Math.floor(Math.random() * PERSONALITY_LIST.length)] +
+                       ANIMAL_LIST[Math.floor(Math.random() * ANIMAL_LIST.length)];
+            }
+
+            function sanitizeName(raw) {
+                const s = String(raw || '').replace(/[\u0000-\u001F\u007F]/g, '').trim().slice(0, 16);
+                return s || randomName();
+            }
+
+            function generateRoomId() {
+                let id = '';
+                for (let i = 0; i < ROOM_ID_LENGTH; i++) {
+                    id += ROOM_ALPHABET[Math.floor(Math.random() * ROOM_ALPHABET.length)];
+                }
+                return id;
+            }
+
+            function sanitizeRoomId(raw) {
+                return String(raw || '').toUpperCase().replace(/[^2-9A-HJ-NP-Z]/g, '').slice(0, ROOM_ID_LENGTH);
+            }
+
+            function showToast(msg, type = 'info') {
+                const c = document.getElementById('toast-container');
+                const el = document.createElement('div');
+                el.className = `toast-item ${type}`;
+                el.textContent = msg;
+                c.appendChild(el);
+                setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 250); }, 2300);
+            }
+
+            function copyText(text, okMsg) {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                try {
+                    document.execCommand('copy');
+                    showToast(okMsg, 'success');
+                } catch (e) {
+                    showToast('コピーに失敗しました', 'error');
+                }
+                document.body.removeChild(ta);
+            }
+
+            function setConnBadge(state, text) {
+                const dot = document.getElementById('conn-status-dot');
+                const label = document.getElementById('conn-status-text');
+                dot.className = 'status-dot';
+                if (state === 'waiting') dot.classList.add('amber');
+                if (state === 'error') dot.classList.add('rose');
+                if (state === 'ai') dot.classList.add('indigo');
+                label.textContent = text;
+            }
+
+            // =========================================================
+            // 4. プロシージャル高精細 PBR テクスチャ生成器（ウェアハウス専用）
+            // =========================================================
+            function makeTex(drawFn, w = 512, h = 512, repeatX = 1, repeatY = 1) {
+                const cv = document.createElement('canvas');
+                cv.width = w; cv.height = h;
+                const ctx = cv.getContext('2d');
+                drawFn(ctx, w, h);
+                const tex = new THREE.CanvasTexture(cv);
+                if (repeatX > 1 || repeatY > 1) {
+                    tex.wrapS = THREE.RepeatWrapping;
+                    tex.wrapT = THREE.RepeatWrapping;
+                    tex.repeat.set(repeatX, repeatY);
+                }
+                return tex;
+            }
+
+            function createContainerMaterial(baseColor, darkColor, serialCode, doubleSide = true) {
+                const map = makeTex((ctx, w, h) => {
+                    ctx.fillStyle = baseColor;
+                    ctx.fillRect(0, 0, w, h);
+                    const ribs = 22;
+                    const ribW = w / ribs;
+                    for (let i = 0; i < ribs; i++) {
+                        const x = i * ribW;
+                        const g = ctx.createLinearGradient(x, 0, x + ribW, 0);
+                        g.addColorStop(0, 'rgba(0,0,0,0.32)');
+                        g.addColorStop(0.28, 'rgba(255,255,255,0.14)');
+                        g.addColorStop(0.55, 'rgba(0,0,0,0.03)');
+                        g.addColorStop(0.85, 'rgba(0,0,0,0.36)');
+                        g.addColorStop(1, 'rgba(0,0,0,0.16)');
+                        ctx.fillStyle = g;
+                        ctx.fillRect(x, 0, ribW, h);
+                    }
+                    for (let i = 0; i < 80; i++) {
+                        ctx.fillStyle = Math.random() > 0.45 ? 'rgba(92,42,18,0.26)' : 'rgba(18,22,28,0.2)';
+                        ctx.fillRect(Math.random() * w, Math.random() * h, 8 + Math.random() * 48, 4 + Math.random() * 22);
+                    }
+                    ctx.fillStyle = darkColor;
+                    ctx.fillRect(0, 0, w, 24);
+                    ctx.fillRect(0, h - 24, w, 24);
+                    ctx.fillRect(0, 0, 20, h);
+                    ctx.fillRect(w - 20, 0, 20, h);
+                    ctx.fillStyle = '#1f2937';
+                    [[0,0],[w-28,0],[0,h-28],[w-28,h-28]].forEach(([cx,cy]) => {
+                        ctx.fillRect(cx, cy, 28, 28);
+                        ctx.strokeStyle = '#64748b';
+                        ctx.lineWidth = 2;
+                        ctx.strokeRect(cx + 4, cy + 4, 20, 20);
+                    });
+                    ctx.fillStyle = 'rgba(248, 250, 252, 0.8)';
+                    ctx.font = 'bold 26px monospace';
+                    ctx.fillText(serialCode, 38, 72);
+                    ctx.font = 'bold 19px monospace';
+                    ctx.fillText('NET     20,480 KGS', 38, 122);
+                    ctx.fillText('TARE     2,250 KGS', 38, 150);
+                    ctx.fillText('CU.CAP. 33.2 CU.M.', 38, 178);
+                    ctx.fillStyle = 'rgba(250, 204, 21, 0.88)';
+                    ctx.fillRect(w - 110, 44, 68, 22);
+                    ctx.fillStyle = '#0f172a';
+                    ctx.font = 'bold 14px sans-serif';
+                    ctx.fillText('CAUTION', w - 104, 60);
+                }, 512, 320);
+
+                const bumpMap = makeTex((ctx, w, h) => {
+                    const ribs = 22;
+                    const ribW = w / ribs;
+                    for (let i = 0; i < ribs; i++) {
+                        const x = i * ribW;
+                        const g = ctx.createLinearGradient(x, 0, x + ribW, 0);
+                        g.addColorStop(0, '#1c1c1c');
+                        g.addColorStop(0.35, '#ececec');
+                        g.addColorStop(0.75, '#3c3c3c');
+                        g.addColorStop(1, '#1c1c1c');
+                        ctx.fillStyle = g;
+                        ctx.fillRect(x, 0, ribW, h);
+                    }
+                }, 512, 320);
+
+                return new THREE.MeshStandardMaterial({
+                    map,
+                    bumpMap,
+                    bumpScale: 0.085,
+                    roughness: 0.6,
+                    metalness: 0.45,
+                    side: doubleSide ? THREE.DoubleSide : THREE.FrontSide
+                });
+            }
+
+            function createWoodCrateMaterial() {
+                const map = makeTex((ctx, w, h) => {
+                    ctx.fillStyle = '#a47546';
+                    ctx.fillRect(0, 0, w, h);
+                    for (let y = 0; y < h; y += 32) {
+                        ctx.fillStyle = (y / 32) % 2 === 0 ? 'rgba(69,39,16,0.18)' : 'rgba(255,228,196,0.12)';
+                        ctx.fillRect(0, y, w, 30);
+                        ctx.fillStyle = 'rgba(40,20,8,0.48)';
+                        ctx.fillRect(0, y + 30, w, 2);
+                    }
+                    for (let i = 0; i < 130; i++) {
+                        ctx.fillStyle = 'rgba(60,30,10,0.14)';
+                        ctx.fillRect(0, Math.random() * h, w, 1 + Math.random() * 2);
+                    }
+                    ctx.fillStyle = '#7c532d';
+                    const b = 26;
+                    ctx.fillRect(0, 0, w, b); ctx.fillRect(0, h - b, w, b);
+                    ctx.fillRect(0, 0, b, h); ctx.fillRect(w - b, 0, b, h);
+                    ctx.strokeStyle = 'rgba(0,0,0,0.38)';
+                    ctx.lineWidth = 4;
+                    ctx.strokeRect(b, b, w - b * 2, h - b * 2);
+                    ctx.fillStyle = '#1f2937';
+                    [[12,12],[w-12,12],[12,h-12],[w-12,h-12],[w/2,12],[w/2,h-12],[12,h/2],[w-12,h/2]].forEach(([nx,ny]) => {
+                        ctx.beginPath(); ctx.arc(nx, ny, 3.2, 0, Math.PI * 2); ctx.fill();
+                    });
+                    ctx.fillStyle = 'rgba(30,20,10,0.68)';
+                    ctx.font = 'bold 28px monospace';
+                    ctx.fillText('FRAGILE', 56, h / 2 + 10);
+                }, 256, 256);
+
+                const bumpMap = makeTex((ctx, w, h) => {
+                    ctx.fillStyle = '#808080'; ctx.fillRect(0, 0, w, h);
+                    ctx.fillStyle = '#d4d4d4';
+                    ctx.fillRect(0, 0, w, 26); ctx.fillRect(0, h - 26, w, 26);
+                    ctx.fillRect(0, 0, 26, h); ctx.fillRect(w - 26, 0, 26, h);
+                }, 256, 256);
+
+                return new THREE.MeshStandardMaterial({ map, bumpMap, bumpScale: 0.06, roughness: 0.88, metalness: 0.05 });
+            }
+
+            function createWarehouseFloorMaterial() {
+                const map = makeTex((ctx, w, h) => {
+                    ctx.fillStyle = '#525861'; ctx.fillRect(0, 0, w, h);
+                    for (let i = 0; i < 480; i++) {
+                        ctx.fillStyle = Math.random() > 0.5 ? 'rgba(0,0,0,0.09)' : 'rgba(255,255,255,0.04)';
+                        ctx.beginPath();
+                        ctx.arc(Math.random() * w, Math.random() * h, 4 + Math.random() * 20, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                    ctx.strokeStyle = 'rgba(24,28,34,0.68)'; ctx.lineWidth = 4;
+                    ctx.strokeRect(2, 2, w - 4, h - 4);
+                    ctx.beginPath();
+                    ctx.moveTo(w / 2, 0); ctx.lineTo(w / 2, h);
+                    ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2);
+                    ctx.stroke();
+                    ctx.strokeStyle = 'rgba(15,18,22,0.5)'; ctx.lineWidth = 1.6;
+                    ctx.beginPath();
+                    ctx.moveTo(80, 90); ctx.lineTo(135, 130); ctx.lineTo(120, 175);
+                    ctx.moveTo(310, 260); ctx.lineTo(360, 290); ctx.lineTo(395, 270);
+                    ctx.stroke();
+                    ctx.fillStyle = 'rgba(234, 179, 8, 0.72)'; ctx.fillRect(0, h - 18, w, 10);
+                    ctx.fillStyle = 'rgba(226, 232, 240, 0.48)'; ctx.fillRect(14, 14, 6, h - 42);
+                }, 512, 512, 12, 7);
+
+                const bumpMap = makeTex((ctx, w, h) => {
+                    ctx.fillStyle = '#808080'; ctx.fillRect(0, 0, w, h);
+                    ctx.strokeStyle = '#303030'; ctx.lineWidth = 5;
+                    ctx.strokeRect(2, 2, w - 4, h - 4);
+                    for (let i = 0; i < 600; i++) {
+                        ctx.fillStyle = Math.random() > 0.5 ? '#969696' : '#686868';
+                        ctx.fillRect(Math.random() * w, Math.random() * h, 4, 4);
+                    }
+                }, 512, 512, 12, 7);
+
+                return new THREE.MeshStandardMaterial({ map, bumpMap, bumpScale: 0.04, roughness: 0.9, metalness: 0.08 });
+            }
+
+            // オフィス小部屋用：古びたタイル床テクスチャ
+            function createOfficeTileMaterial() {
+                const map = makeTex((ctx, w, h) => {
+                    ctx.fillStyle = '#8f8b7e'; ctx.fillRect(0, 0, w, h);
+                    const step = 64;
+                    for (let y = 0; y < h; y += step) {
+                        for (let x = 0; x < w; x += step) {
+                            const v = 136 + Math.floor(Math.random() * 28);
+                            ctx.fillStyle = `rgb(${v},${v - 3},${v - 14})`;
+                            ctx.fillRect(x + 2, y + 2, step - 4, step - 4);
+                            for (let k = 0; k < 28; k++) {
+                                ctx.fillStyle = Math.random() > 0.4 ? 'rgba(35,30,22,0.12)' : 'rgba(255,250,235,0.06)';
+                                ctx.fillRect(x + Math.random() * step, y + Math.random() * step, 5, 5);
+                            }
+                        }
+                    }
+                    ctx.strokeStyle = 'rgba(28,25,20,0.6)'; ctx.lineWidth = 2.5;
+                    for (let i = 0; i <= w; i += step) {
+                        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, h); ctx.stroke();
+                        ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(w, i); ctx.stroke();
+                    }
+                }, 256, 256, 4, 3);
+                return new THREE.MeshStandardMaterial({ map, roughness: 0.82, metalness: 0.05 });
+            }
+
+            // オフィス腰壁（木目調ウエストコート）テクスチャ
+            function createWainscotingMaterial() {
+                const map = makeTex((ctx, w, h) => {
+                    ctx.fillStyle = '#5c4632';
+                    ctx.fillRect(0, 0, w, h);
+                    const plankW = 24;
+                    for (let x = 0; x < w; x += plankW) {
+                        const shade = (Math.random() - 0.5) * 20;
+                        ctx.fillStyle = `rgb(${92 + shade}, ${70 + shade * 0.8}, ${48 + shade * 0.6})`;
+                        ctx.fillRect(x, 0, plankW - 2, h);
+                        ctx.fillStyle = 'rgba(20,12,6,0.55)';
+                        ctx.fillRect(x + plankW - 2, 0, 2, h);
+                        for (let g = 0; g < 16; g++) {
+                            ctx.fillStyle = 'rgba(35,22,12,0.15)';
+                            ctx.fillRect(x + Math.random() * plankW, Math.random() * h, 2, 18 + Math.random() * 40);
+                        }
+                    }
+                    // 上下のモールディング（見切り材）
+                    ctx.fillStyle = '#3b2c1e';
+                    ctx.fillRect(0, 0, w, 12);
+                    ctx.fillStyle = '#2e2217';
+                    ctx.fillRect(0, h - 10, w, 10);
+                }, 256, 128, 3, 1);
+                return new THREE.MeshStandardMaterial({ map, roughness: 0.85, metalness: 0.04 });
+            }
+
+            // 汚れたコンクリート壁パネル（ダクト入り口上部・周囲用）
+            function createDirtyConcreteMaterial() {
+                const map = makeTex((ctx, w, h) => {
+                    ctx.fillStyle = '#6c6a63';
+                    ctx.fillRect(0, 0, w, h);
+                    for (let i = 0; i < 320; i++) {
+                        ctx.fillStyle = Math.random() > 0.5 ? 'rgba(30,28,22,0.08)' : 'rgba(215,210,198,0.06)';
+                        ctx.beginPath();
+                        ctx.arc(Math.random() * w, Math.random() * h, 6 + Math.random() * 28, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                    // 垂直の水垢・汚れ筋
+                    for (let i = 0; i < 24; i++) {
+                        ctx.fillStyle = 'rgba(28,24,18,0.09)';
+                        ctx.fillRect(Math.random() * w, 0, 4 + Math.random() * 14, h * (0.4 + Math.random() * 0.6));
+                    }
+                }, 256, 256, 2, 1);
+                return new THREE.MeshStandardMaterial({ map, roughness: 0.94, metalness: 0.04 });
+            }
+
+            // 手書き風の赤い矢印＋「A →」ペイントサイン（透過CanvasTexture）
+            function createHandPaintedSignMaterial(labelText) {
+                const map = makeTex((ctx, w, h) => {
+                    ctx.clearRect(0, 0, w, h);
+                    ctx.save();
+                    ctx.translate(w / 2, h / 2);
+                    ctx.rotate(-0.04);
+                    ctx.font = '900 108px "Hiragino Sans", sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    // かすれ・にじみ影
+                    ctx.fillStyle = 'rgba(136, 19, 32, 0.32)';
+                    ctx.fillText(labelText, 4, 5);
+                    ctx.fillStyle = 'rgba(185, 28, 28, 0.88)';
+                    ctx.fillText(labelText, 0, 0);
+                    ctx.restore();
+                }, 384, 160);
+                return new THREE.MeshBasicMaterial({
+                    map,
+                    transparent: true,
+                    depthWrite: false,
+                    polygonOffset: true,
+                    polygonOffsetFactor: -1,
+                    polygonOffsetUnits: -1
+                });
+            }
+
+            // 引き出し付き木製デスク用フロントテクスチャ
+            function createDeskDrawerMaterial() {
+                const map = makeTex((ctx, w, h) => {
+                    ctx.fillStyle = '#5a3a22';
+                    ctx.fillRect(0, 0, w, h);
+                    const drawers = 3;
+                    const dh = (h - 24) / drawers;
+                    for (let i = 0; i < drawers; i++) {
+                        const y = 12 + i * dh;
+                        ctx.fillStyle = '#6c472a';
+                        ctx.fillRect(10, y + 4, w - 20, dh - 8);
+                        ctx.strokeStyle = '#2d1c0f';
+                        ctx.lineWidth = 3;
+                        ctx.strokeRect(10, y + 4, w - 20, dh - 8);
+                        // 取っ手
+                        ctx.fillStyle = '#cbd5e1';
+                        ctx.fillRect(w / 2 - 18, y + dh / 2 - 4, 36, 8);
+                    }
+                }, 128, 192);
+                return new THREE.MeshStandardMaterial({ map, roughness: 0.78, metalness: 0.08 });
+            }
+
+            function createMetalDuctMaterial() {
+                const map = makeTex((ctx, w, h) => {
+                    ctx.fillStyle = '#64748b'; ctx.fillRect(0, 0, w, h);
+                    for (let x = 0; x < w; x += 64) {
+                        ctx.fillStyle = 'rgba(15,23,42,0.35)'; ctx.fillRect(x, 0, 5, h);
+                        ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(x + 5, 0, 3, h);
+                    }
+                    for (let i = 0; i < 60; i++) {
+                        ctx.fillStyle = 'rgba(30,20,10,0.15)';
+                        ctx.fillRect(Math.random() * w, Math.random() * h, 16, 10);
+                    }
+                }, 256, 256, 5, 1);
+                return new THREE.MeshStandardMaterial({
+                    map,
+                    roughness: 0.45,
+                    metalness: 0.72,
+                    side: THREE.DoubleSide,
+                    polygonOffset: true,
+                    polygonOffsetFactor: 1,
+                    polygonOffsetUnits: 1
+                });
+            }
+
+            // 鉄製格子・ラック用テクスチャ
+            function createIronGrateMaterial() {
+                const map = makeTex((ctx, w, h) => {
+                    ctx.fillStyle = '#1f2937';
+                    ctx.fillRect(0, 0, w, h);
+                    ctx.fillStyle = '#334155';
+                    for (let y = 0; y < h; y += 16) {
+                        ctx.fillRect(0, y, w, 6);
+                    }
+                    for (let x = 0; x < w; x += 32) {
+                        ctx.fillRect(x, 0, 6, h);
+                    }
+                }, 128, 128, 2, 2);
+                return new THREE.MeshStandardMaterial({ map, roughness: 0.55, metalness: 0.75 });
+            }
+
+            function createSideBannerMaterial(bgHex, text) {
+                const map = makeTex((ctx, w, h) => {
+                    ctx.fillStyle = bgHex; ctx.fillRect(0, 0, w, h);
+                    ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 8; ctx.strokeRect(8, 8, w - 16, h - 16);
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = '900 58px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(text, w / 2, h / 2 + 20);
+                }, 512, 128);
+                return new THREE.MeshStandardMaterial({ map, roughness: 0.6 });
+            }
+
+            // =========================================================
+            // 5. Three.js 初期化・兵士モデル構築・ウェアハウス完全構築
+            // =========================================================
+            function createSoldierEnemyModel() {
+                enemyGroup = new THREE.Group();
+                enemyHitMeshes = [];
+                enemyTeamPatchMats = [];
+
+                // 軍服・迷彩トーン（オリーブドラブ / ダークカーキ）
+                const uniformMat = new THREE.MeshStandardMaterial({ color: 0x4b5340, roughness: 0.85, metalness: 0.05 });
+                const vestMat = new THREE.MeshStandardMaterial({ color: 0x262925, roughness: 0.72, metalness: 0.15 });
+                const helmetMat = new THREE.MeshStandardMaterial({ color: 0x3b4232, roughness: 0.65, metalness: 0.18 });
+                const skinMat = new THREE.MeshStandardMaterial({ color: 0xd9b391, roughness: 0.75 });
+                const visorMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.2, metalness: 0.85 });
+                const bootMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.8 });
+                const gunMetalMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.35, metalness: 0.82 });
+                const gunDetailMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4, metalness: 0.7 });
+
+                // チーム識別パッチ用マテリアル（赤/青を動的に更新）
+                const teamPatchMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.5, metalness: 0.1 });
+                enemyTeamPatchMats.push(teamPatchMat);
+
+                // --- 脚部（左右2本・股関節ピボットで歩行アニメーション対応） ---
+                enemyLeftLegPivot = new THREE.Group();
+                enemyLeftLegPivot.position.set(-0.17, 0.85, 0);
+                const leftThigh = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.65, 0.26), uniformMat);
+                leftThigh.position.y = -0.325;
+                leftThigh.castShadow = true;
+                leftThigh.userData = { part: 'leg' };
+                const leftBoot = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.22, 0.34), bootMat);
+                leftBoot.position.set(0, -0.74, 0.04);
+                leftBoot.castShadow = true;
+                leftBoot.userData = { part: 'leg' };
+                enemyLeftLegPivot.add(leftThigh, leftBoot);
+
+                enemyRightLegPivot = new THREE.Group();
+                enemyRightLegPivot.position.set(0.17, 0.85, 0);
+                const rightThigh = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.65, 0.26), uniformMat);
+                rightThigh.position.y = -0.325;
+                rightThigh.castShadow = true;
+                rightThigh.userData = { part: 'leg' };
+                const rightBoot = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.22, 0.34), bootMat);
+                rightBoot.position.set(0, -0.74, 0.04);
+                rightBoot.castShadow = true;
+                rightBoot.userData = { part: 'leg' };
+                enemyRightLegPivot.add(rightThigh, rightBoot);
+
+                enemyHitMeshes.push(leftThigh, leftBoot, rightThigh, rightBoot);
+
+                // --- 胴体（軍服ジャケット＋タクティカルベスト＋ポーチ＋チームカラー章） ---
+                const torsoMesh = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.68, 0.32), uniformMat);
+                torsoMesh.position.set(0, 1.21, 0);
+                torsoMesh.castShadow = true;
+                torsoMesh.userData = { part: 'body' };
+
+                const vestMesh = new THREE.Mesh(new THREE.BoxGeometry(0.60, 0.50, 0.38), vestMat);
+                vestMesh.position.set(0, 1.22, 0);
+                vestMesh.castShadow = true;
+                vestMesh.userData = { part: 'body' };
+
+                // マガジンポーチ（ベスト前面）
+                [-0.14, 0, 0.14].forEach(px => {
+                    const pouch = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.16, 0.07), helmetMat);
+                    pouch.position.set(px, 1.11, 0.21);
+                    pouch.userData = { part: 'body' };
+                    enemyGroup.add(pouch);
+                    enemyHitMeshes.push(pouch);
+                });
+
+                // 胸パッチ（チームカラー）
+                const chestPatch = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.09, 0.04), teamPatchMat);
+                chestPatch.position.set(0.14, 1.37, 0.20);
+                chestPatch.userData = { part: 'body' };
+
+                // 左右肩章・腕章（チームカラー）
+                const leftShoulderPad = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.10, 0.24), teamPatchMat);
+                leftShoulderPad.position.set(-0.34, 1.48, 0);
+                leftShoulderPad.userData = { part: 'body' };
+                const rightShoulderPad = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.10, 0.24), teamPatchMat);
+                rightShoulderPad.position.set(0.34, 1.48, 0);
+                rightShoulderPad.userData = { part: 'body' };
+
+                // 両腕（前方に構える姿勢）
+                const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 0.52), uniformMat);
+                leftArm.position.set(-0.26, 1.34, 0.22);
+                leftArm.rotation.y = 0.22;
+                leftArm.castShadow = true;
+                leftArm.userData = { part: 'body' };
+
+                const rightArm = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 0.48), uniformMat);
+                rightArm.position.set(0.28, 1.33, 0.18);
+                rightArm.rotation.y = -0.10;
+                rightArm.castShadow = true;
+                rightArm.userData = { part: 'body' };
+
+                enemyHitMeshes.push(torsoMesh, vestMesh, chestPatch, leftShoulderPad, rightShoulderPad, leftArm, rightArm);
+
+                // --- アサルトライフル（黒金属質感：レシーバー・バレル・マガジン・ストック・サイト） ---
+                const rifleGroup = new THREE.Group();
+                rifleGroup.position.set(0.16, 1.32, 0.42);
+                const receiver = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.12, 0.46), gunMetalMat);
+                const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.36, 8), gunDetailMat);
+                barrel.rotation.x = Math.PI / 2;
+                barrel.position.set(0, 0.02, 0.36);
+                const mag = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.18, 0.09), gunMetalMat);
+                mag.position.set(0, -0.11, 0.06);
+                mag.rotation.x = 0.18;
+                const stock = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.10, 0.22), gunDetailMat);
+                stock.position.set(0, -0.01, -0.28);
+                const sight = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.06, 0.11), gunMetalMat);
+                sight.position.set(0, 0.09, 0.02);
+                rifleGroup.add(receiver, barrel, mag, stock, sight);
+
+                // --- 頭部（肌色の顔＋ヘルメット＋ゴーグル／バイザー） ---
+                const headFace = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.32, 0.32), skinMat);
+                headFace.position.set(0, 1.74, 0);
+                headFace.castShadow = true;
+                headFace.userData = { part: 'head' };
+
+                const helmet = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.20, 0.38), helmetMat);
+                helmet.position.set(0, 1.88, -0.01);
+                helmet.castShadow = true;
+                helmet.userData = { part: 'head' };
+
+                const helmetRim = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.06, 0.40), vestMat);
+                helmetRim.position.set(0, 1.80, 0.0);
+                helmetRim.userData = { part: 'head' };
+
+                const goggles = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.10, 0.08), visorMat);
+                goggles.position.set(0, 1.76, 0.15);
+                goggles.userData = { part: 'head' };
+
+                enemyHitMeshes.push(headFace, helmet, helmetRim, goggles);
+
+                // --- 頭上HPバー ---
+                enemyHpCanvas = document.createElement('canvas');
+                enemyHpCanvas.width = 128; enemyHpCanvas.height = 24;
+                enemyHpCtx = enemyHpCanvas.getContext('2d');
+                const hpTex = new THREE.CanvasTexture(enemyHpCanvas);
+                enemyHpSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: hpTex, depthTest: false }));
+                enemyHpSprite.position.set(0, 2.38, 0);
+                enemyHpSprite.scale.set(1.4, 0.26, 1);
+                enemyHpSprite.visible = false;
+
+                enemyGroup.add(
+                    enemyLeftLegPivot,
+                    enemyRightLegPivot,
+                    torsoMesh,
+                    vestMesh,
+                    chestPatch,
+                    leftShoulderPad,
+                    rightShoulderPad,
+                    leftArm,
+                    rightArm,
+                    rifleGroup,
+                    headFace,
+                    helmet,
+                    helmetRim,
+                    goggles,
+                    enemyHpSprite
+                );
+                scene.add(enemyGroup);
+                updateEnemyTeamColor();
+                updateEnemyHpSprite();
+            }
+
+            function updateEnemyTeamColor() {
+                const oppHex = getOppColorNum() === 1 ? 0xe11d48 : 0x0284c7;
+                enemyTeamPatchMats.forEach(m => m.color.setHex(oppHex));
+            }
+
+            function initThree() {
+                const canvas = document.getElementById('game-canvas');
+                scene = new THREE.Scene();
+                camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 360);
+                camera.rotation.order = 'YXZ';
+
+                renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
+                renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+                renderer.setSize(window.innerWidth, window.innerHeight);
+                renderer.shadowMap.enabled = true;
+                renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+                renderer.outputEncoding = THREE.sRGBEncoding;
+
+                viewModelGroup = new THREE.Group();
+                const gunMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.35, metalness: 0.78 });
+                const gunAccent = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.25, metalness: 0.6 });
+                const body = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.14, 0.58), gunMat);
+                const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.38, 10), gunMat);
+                barrel.rotation.x = Math.PI / 2;
+                barrel.position.set(0, 0.03, -0.35);
+                const rail = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.03, 0.4), gunAccent);
+                rail.position.set(0, 0.08, -0.05);
+                viewModelGroup.add(body, barrel, rail);
+                viewModelGroup.position.set(GUN_BASE_POS.x, GUN_BASE_POS.y, GUN_BASE_POS.z);
+                viewModelGroup.rotation.set(GUN_BASE_ROT.x, GUN_BASE_ROT.y, GUN_BASE_ROT.z);
+                camera.add(viewModelGroup);
+                scene.add(camera);
+
+                createSoldierEnemyModel();
+
+                window.addEventListener('resize', () => {
+                    camera.aspect = window.innerWidth / window.innerHeight;
+                    camera.updateProjectionMatrix();
+                    renderer.setSize(window.innerWidth, window.innerHeight);
+                });
+
+                buildWarehouse();
+            }
+
+            function updateEnemyHpSprite() {
+                if (!enemyHpCtx) return;
+                enemyHpCtx.clearRect(0, 0, 128, 24);
+                enemyHpCtx.fillStyle = 'rgba(2,6,23,0.85)';
+                enemyHpCtx.fillRect(0, 0, 128, 24);
+                const pct = Math.max(0, Math.min(1, enemy.hp / 100));
+                enemyHpCtx.fillStyle = '#f43f5e';
+                enemyHpCtx.fillRect(4, 4, 120 * pct, 16);
+                enemyHpSprite.material.map.needsUpdate = true;
+            }
+
+            function addBox(w, h, d, x, y, z, mat, solid = true, castShadow = true) {
+                const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+                mesh.position.set(x, y, z);
+                mesh.castShadow = castShadow;
+                mesh.receiveShadow = true;
+                mapGroup.add(mesh);
+                if (solid) {
+                    solidMeshes.push(mesh);
+                    colliders.push({
+                        minX: x - w / 2, maxX: x + w / 2,
+                        minY: y - h / 2, maxY: y + h / 2,
+                        minZ: z - d / 2, maxZ: z + d / 2
+                    });
+                }
+                return mesh;
+            }
+
+            function addHollowSlopedContainer(lowX, highX, z, width, innerH, startY, endY, mat) {
+                const dx = highX - lowX;
+                const dy = endY - startY;
+                const len = Math.hypot(dx, dy);
+                const angle = Math.atan2(dy, dx);
+                const cx = (lowX + highX) / 2;
+                const cy = (startY + endY) / 2 + innerH / 2;
+                const t = 0.30;
+
+                const g = new THREE.Group();
+                g.position.set(cx, cy, z);
+                g.rotation.z = angle;
+
+                const floorMesh = new THREE.Mesh(new THREE.BoxGeometry(len, t, width), mat);
+                floorMesh.position.set(0, -innerH / 2, 0);
+                floorMesh.castShadow = true; floorMesh.receiveShadow = true;
+
+                const ceilMesh = new THREE.Mesh(new THREE.BoxGeometry(len, t, width), mat);
+                ceilMesh.position.set(0, innerH / 2, 0);
+                ceilMesh.castShadow = true; ceilMesh.receiveShadow = true;
+
+                const sideA = new THREE.Mesh(new THREE.BoxGeometry(len, innerH + t, t), mat);
+                sideA.position.set(0, 0, -width / 2);
+                sideA.castShadow = true; sideA.receiveShadow = true;
+
+                const sideB = new THREE.Mesh(new THREE.BoxGeometry(len, innerH + t, t), mat);
+                sideB.position.set(0, 0, width / 2);
+                sideB.castShadow = true; sideB.receiveShadow = true;
+
+                g.add(floorMesh, ceilMesh, sideA, sideB);
+                mapGroup.add(g);
+
+                solidMeshes.push(floorMesh, ceilMesh, sideA, sideB);
+
+                obbContainers.push({
+                    cx, cy, cz: z,
+                    angle,
+                    cosA: Math.cos(-angle),
+                    sinA: Math.sin(-angle),
+                    halfLen: len / 2,
+                    halfWidth: width / 2,
+                    innerH,
+                    wallThick: t,
+                    startY, endY, lowX, highX
+                });
+            }
+
+            // 【修正1 & 2】ダクト出入り口を X = ±39.5（赤・青ベース仕切り壁 X=±34 の手前）へ移動
+            // 外付けダクトは startX = -42.7 〜 endX = +42.7（len = 85.4）でZファイティングなし。
+            // 各出入り口周辺にオフィス風タイル床・木目腰壁・引き出しデスク2台・書類キャビネット・鉄製格子ラック・手書き風ペイントサインを配置。
+            function addExternalDuctTunnel(isNorth, ductMat, tileMat, wainscotMat, dirtyConcMat, deskDrawerMat, grateMat) {
+                const wallZ = isNorth ? -26 : 26;
+                const outerFaceZ = isNorth ? (wallZ - 0.7) : (wallZ + 0.7); // ±26.7
+                const ductDepth = 3.6;
+                const wallThick = 0.35;
+                const spanDepth = ductDepth + wallThick;
+                const spanCenterZ = isNorth ? (outerFaceZ - spanDepth / 2) : (outerFaceZ + spanDepth / 2);
+                const ductCenterZ = isNorth ? (outerFaceZ - ductDepth / 2) : (outerFaceZ + ductDepth / 2);
+                const outerWallZ = isNorth ? (outerFaceZ - ductDepth - wallThick / 2) : (outerFaceZ + ductDepth + wallThick / 2);
+
+                const startX = -42.7;
+                const endX = 42.7;
+                const len = endX - startX; // 85.4
+                const floorY = 1.65;
+                const ductH = 2.45;
+
+                // 1. 床・天井（メイン壁の外面 ±26.7 にぴったり接続、coplanar 重なりなし）
+                addBox(len, wallThick, spanDepth, 0, floorY, spanCenterZ, ductMat, true, false);
+                addBox(len, wallThick, spanDepth, 0, floorY + ductH, spanCenterZ, ductMat, true, false);
+
+                // 2. 外側の壁
+                addBox(len, ductH + wallThick, wallThick, 0, floorY + ductH / 2, outerWallZ, ductMat, true, false);
+
+                // 3. 左右の端の突き当たり壁（X = -42.7, +42.7）
+                addBox(wallThick, ductH + wallThick, spanDepth, startX, floorY + ductH / 2, spanCenterZ, ductMat, true, false);
+                addBox(wallThick, ductH + wallThick, spanDepth, endX, floorY + ductH / 2, spanCenterZ, ductMat, true, false);
+
+                // ダクト内部の蛍光灯
+                const lampMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe });
+                [-32, -16, 0, 16, 32].forEach(lx => addBox(2.4, 0.08, 0.42, lx, floorY + ductH - 0.22, ductCenterZ, lampMat, false, false));
+
+                // 両端の出入り口（X = ±39.5, ベース空間内）のオフィス／雑多感プロップ
+                const deskTopMat = new THREE.MeshStandardMaterial({ color: 0x6b4423, roughness: 0.72 });
+                const cabMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.5, metalness: 0.42 });
+                const roomZ = isNorth ? (wallZ + 3.4) : (wallZ - 3.4);
+                const wallInnerFaceZ = isNorth ? (wallZ + 0.72) : (wallZ - 0.72);
+                const deskZ = isNorth ? (wallZ + 1.55) : (wallZ - 1.55);
+                const signZ = isNorth ? (wallZ + 0.75) : (wallZ - 0.75);
+
+                [-39.5, 39.5].forEach(ex => {
+                    const isLeft = ex < 0;
+
+                    // 古びたタイル床
+                    addBox(9.2, 0.06, 6.8, ex, 0.03, roomZ, tileMat, false, false);
+
+                    // 壁下部の木目調腰壁（ウエストコート）＋上部コンクリート汚れ壁
+                    // ※ダクト開口部（幅3.4m: ex-1.7〜ex+1.7、高さ1.65〜4.10）を確実に抜くため分割配置
+                    const wallStripW = 9.6;
+                    const openW = 3.4;
+                    const sideW = (wallStripW - openW) / 2; // 3.1
+                    const openMinY = 1.65;
+                    const openMaxY = 4.10;
+                    const wallTopY = 5.15;
+                    const upperH = wallTopY - openMaxY; // 1.05
+                    const lowerConcH = openMinY - 1.35; // 0.30
+
+                    // 腰壁（Y: 0 〜 1.35、開口部下なので全幅のまま）
+                    addBox(wallStripW, 1.35, 0.06, ex, 0.675, wallInnerFaceZ, wainscotMat, false, false);
+                    // コンクリート汚れ壁：左・右・下・上（まぐさ）に分割（すべて solid = false）
+                    addBox(sideW, 3.8, 0.04, ex - openW / 2 - sideW / 2, 3.25, wallInnerFaceZ, dirtyConcMat, false, false);
+                    addBox(sideW, 3.8, 0.04, ex + openW / 2 + sideW / 2, 3.25, wallInnerFaceZ, dirtyConcMat, false, false);
+                    addBox(openW, lowerConcH, 0.04, ex, 1.35 + lowerConcH / 2, wallInnerFaceZ, dirtyConcMat, false, false);
+                    addBox(openW, upperH, 0.04, ex, openMaxY + upperH / 2, wallInnerFaceZ, dirtyConcMat, false, false);
+
+                    // ダクト開口部の金属フレーム（上下左右4辺、Zファイティング回避のため手前に薄く配置）
+                    const frameMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4, metalness: 0.78 });
+                    const frameT = 0.14;
+                    const frameD = 0.16;
+                    const frameZ = isNorth ? (wallInnerFaceZ + 0.08) : (wallInnerFaceZ - 0.08);
+                    addBox(openW + frameT * 2, frameT, frameD, ex, openMinY - frameT / 2, frameZ, frameMat, false, false);
+                    addBox(openW + frameT * 2, frameT, frameD, ex, openMaxY + frameT / 2, frameZ, frameMat, false, false);
+                    addBox(frameT, openMaxY - openMinY, frameD, ex - openW / 2 - frameT / 2, (openMinY + openMaxY) / 2, frameZ, frameMat, false, false);
+                    addBox(frameT, openMaxY - openMinY, frameD, ex + openW / 2 + frameT / 2, (openMinY + openMaxY) / 2, frameZ, frameMat, false, false);
+
+                    // 天井の蛍光灯器具（オフィス部屋上）
+                    addBox(2.8, 0.14, 0.52, ex, 6.2, roomZ, cabMat, false, false);
+                    addBox(2.5, 0.06, 0.34, ex, 6.1, roomZ, lampMat, false, false);
+
+                    // ダクト真下の踏み台：引き出し付き木製オフィスデスク（2台並び・高さ0.95m）
+                    [-0.98, 0.98].forEach(ox => {
+                        const dx = ex + ox;
+                        // 天板（y = 0.95mでAuto-Stepしやすくする）
+                        addBox(1.88, 0.10, 1.68, dx, 0.90, deskZ, deskTopMat, true);
+                        // 本体・引き出しキャビネット部（脚代わり）
+                        addBox(1.76, 0.85, 1.54, dx, 0.425, deskZ, deskDrawerMat, true);
+                    });
+
+                    // 横に書類キャビネット
+                    const cabX = ex + (isLeft ? 2.85 : -2.85);
+                    addBox(1.15, 1.95, 1.15, cabX, 0.975, deskZ, cabMat, true);
+                    addBox(0.95, 1.75, 0.05, cabX, 0.975, deskZ + (isNorth ? 0.58 : -0.58), deskDrawerMat, false, false);
+
+                    // 反対側に鉄製の格子／ラック
+                    const rackX = ex + (isLeft ? -2.95 : 2.95);
+                    addBox(1.65, 1.55, 0.18, rackX, 0.775, wallInnerFaceZ + (isNorth ? 0.25 : -0.25), grateMat, true);
+                });
+            }
+
+            // 【修正1】開口部を X = -39.5 [-41.2, -37.8] と X = +39.5 [37.8, 41.2] へ移動
+            function buildOuterWallWithDuctOpenings(zPos, wallMat) {
+                const fullH = 12.5;
+                const openMinY = 1.65;
+                const openMaxY = 4.10;
+                const upperH = fullH - openMaxY;
+
+                // 左端（-46 .. -41.2, 幅4.8）
+                addBox(4.8, fullH, 1.4, -43.6, fullH / 2, zPos, wallMat, true, false);
+                // 中央（-37.8 .. +37.8, 幅75.6）
+                addBox(75.6, fullH, 1.4, 0, fullH / 2, zPos, wallMat, true, false);
+                // 右端（+41.2 .. +46, 幅4.8）
+                addBox(4.8, fullH, 1.4, 43.6, fullH / 2, zPos, wallMat, true, false);
+
+                // 各開口部（X=-39.5, X=+39.5, 幅3.4m）の下壁と上壁（まぐさ）
+                [-39.5, 39.5].forEach(ox => {
+                    addBox(3.4, openMinY, 1.4, ox, openMinY / 2, zPos, wallMat, true, false);
+                    addBox(3.4, upperH, 1.4, ox, openMaxY + upperH / 2, zPos, wallMat, true, false);
+                });
+            }
+
+            function buildWarehouse() {
+                if (mapGroup) scene.remove(mapGroup);
+                mapGroup = new THREE.Group();
+                colliders = [];
+                solidMeshes = [];
+                obbContainers = [];
+                scene.children.filter(c => c.isLight).forEach(l => scene.remove(l));
+
+                scene.background = new THREE.Color(0x262320);
+                scene.fog = new THREE.FogExp2(0x262320, 0.0085);
+
+                scene.add(new THREE.HemisphereLight(0xfef3c7, 0x3f3f46, 0.85));
+                const dir = new THREE.DirectionalLight(0xfffbeb, 0.95);
+                dir.position.set(16, 36, 20);
+                dir.castShadow = true;
+                dir.shadow.mapSize.set(1024, 1024);
+                dir.shadow.bias = -0.0005;
+                const s = 56;
+                dir.shadow.camera.left = -s; dir.shadow.camera.right = s;
+                dir.shadow.camera.top = s; dir.shadow.camera.bottom = -s;
+                scene.add(dir);
+
+                [-32, 0, 32].forEach(lx => {
+                    const pl = new THREE.PointLight(0xffedd5, 0.55, 42);
+                    pl.position.set(lx, 10.5, 0);
+                    scene.add(pl);
+                });
+
+                const floor = new THREE.Mesh(new THREE.PlaneGeometry(92, 52), createWarehouseFloorMaterial());
+                floor.rotation.x = -Math.PI / 2;
+                floor.receiveShadow = true;
+                mapGroup.add(floor);
+
+                const wallMat = new THREE.MeshStandardMaterial({ color: 0x3f3f46, roughness: 0.92, metalness: 0.1 });
+                const steelMat = new THREE.MeshStandardMaterial({ color: 0x27272a, roughness: 0.5, metalness: 0.72 });
+                const roofMat = new THREE.MeshStandardMaterial({ color: 0x2c1d18, roughness: 0.9 });
+                const louverMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, emissive: 0x475569, emissiveIntensity: 0.3, roughness: 0.4 });
+                const lampMat = new THREE.MeshBasicMaterial({ color: 0xfff7ed });
+
+                const cGray = createContainerMaterial('#64748b', '#334155', 'SAU 482910', true);
+                const cRed = createContainerMaterial('#8f2d38', '#4c171e', 'MSCU 77312', true);
+                const cBlue = createContainerMaterial('#2c4b6e', '#17283b', 'HLCU 20480', true);
+                const crateMat = createWoodCrateMaterial();
+                const ductMat = createMetalDuctMaterial();
+                const tileMat = createOfficeTileMaterial();
+                const wainscotMat = createWainscotingMaterial();
+                const dirtyConcMat = createDirtyConcreteMaterial();
+                const deskDrawerMat = createDeskDrawerMaterial();
+                const grateMat = createIronGrateMaterial();
+
+                buildOuterWallWithDuctOpenings(-26, wallMat);
+                buildOuterWallWithDuctOpenings(26, wallMat);
+                addBox(1.4, 12.5, 52, -46, 6.25, 0, wallMat, true, false);
+                addBox(1.4, 12.5, 52, 46, 6.25, 0, wallMat, true, false);
+
+                [-28, 0, 28].forEach(lx => {
+                    addBox(10, 2.2, 0.35, lx, 9.4, -25.2, louverMat, false, false);
+                    addBox(10, 2.2, 0.35, lx, 9.4, 25.2, louverMat, false, false);
+                });
+                addBox(92, 0.6, 52, 0, 12.6, 0, roofMat, false, false);
+                for (let x = -36; x <= 36; x += 18) {
+                    addBox(0.6, 0.65, 50, x, 11.4, 0, steelMat, false, false);
+                    addBox(0.4, 0.4, 50, x, 9.8, 0, steelMat, false, false);
+                    [-13, 0, 13].forEach(lz => addBox(0.7, 0.2, 3.0, x, 9.5, lz, lampMat, false, false));
+                }
+
+                // 赤ベース（左端 X=-46..-34）
+                addBox(0.8, 5.2, 14, -34, 2.6, 0, wallMat, true);
+                addBox(0.8, 5.2, 10, -34, 2.6, -21, wallMat, true);
+                addBox(0.8, 5.2, 10, -34, 2.6, 21, wallMat, true);
+                addBox(0.2, 2.0, 7.5, -45.2, 3.6, 0, createSideBannerMaterial('#be123c', 'RED BASE'), false, false);
+                addBox(2.4, 1.15, 2.4, -39, 0.575, -5.5, crateMat, true);
+                addBox(2.4, 1.15, 2.4, -39, 0.575, 5.5, crateMat, true);
+
+                // 青ベース（右端 X=34..46）
+                addBox(0.8, 5.2, 14, 34, 2.6, 0, wallMat, true);
+                addBox(0.8, 5.2, 10, 34, 2.6, -21, wallMat, true);
+                addBox(0.8, 5.2, 10, 34, 2.6, 21, wallMat, true);
+                addBox(0.2, 2.0, 7.5, 45.2, 3.6, 0, createSideBannerMaterial('#0369a1', 'BLUE BASE'), false, false);
+                addBox(2.4, 1.15, 2.4, 39, 0.575, -5.5, crateMat, true);
+                addBox(2.4, 1.15, 2.4, 39, 0.575, 5.5, crateMat, true);
+
+                // 中央土台コンテナ（上面 y = 3.2, +X面 = 17.5）＋中空「斜めコンテナ」
+                addBox(12, 3.2, 4.4, 11.5, 1.6, 0, cBlue, true);
+                addHollowSlopedContainer(-5.5, 5.8, 0, 3.6, 2.8, 0.15, 3.15, cGray);
+
+                // 【修正3】斜めコンテナ土台への登り用木箱を明確な階段状構成（各段 <= 1.1m）に変更
+                // Step 1: y=0 -> 1.1m, Step 2: y=1.1 -> 2.2m, 土台コンテナ上面: y=3.2m (差1.0m)
+                addBox(2.4, 1.1, 2.8, 21.1, 0.55, 0, crateMat, true);
+                addBox(2.4, 2.2, 2.8, 18.7, 1.10, 0, crateMat, true);
+
+                // L字 / T字コンテナ群＆木箱カバー
+                addBox(4.4, 3.4, 12, -21, 1.7, -9, cRed, true);
+                addBox(9.5, 3.4, 4.2, -14, 1.7, -14, cGray, true);
+
+                addBox(4.4, 3.4, 12, 21, 1.7, 9, cBlue, true);
+                addBox(9.5, 3.4, 4.2, 14, 1.7, 14, cGray, true);
+
+                addBox(10, 3.4, 4.2, -16, 1.7, 12, cGray, true);
+                addBox(10, 3.4, 4.2, 16, 1.7, -12, cRed, true);
+
+                addBox(2.6, 1.15, 2.6, -10.5, 0.575, 3.5, crateMat, true);
+                addBox(2.6, 1.15, 2.6, -10.5, 0.575, -5.5, crateMat, true);
+                addBox(2.6, 1.15, 2.6, 8.5, 0.575, -6.5, crateMat, true);
+                addBox(2.6, 1.15, 2.6, 8.5, 0.575, 6.5, crateMat, true);
+                addBox(2.4, 2.2, 2.4, -26, 1.1, 8.5, crateMat, true);
+                addBox(2.4, 2.2, 2.4, 26, 1.1, -8.5, crateMat, true);
+
+                // 【修正4】メイン倉庫の左右レーン（北側 Z ≈ -19..-23 / 南側 Z ≈ +19..+23）に対称的な遮蔽物を追加
+                // 北側レーン（Z = -21.5 付近）
+                addBox(8.2, 3.2, 3.6, 0, 1.6, -21.8, cGray, true);
+                addBox(2.2, 1.1, 2.2, -5.4, 0.55, -21.8, crateMat, true);
+                addBox(2.2, 1.1, 2.2, 5.4, 0.55, -21.8, crateMat, true);
+                addBox(3.8, 1.35, 1.6, -20.5, 0.675, -22.2, crateMat, true);
+                addBox(2.2, 1.1, 2.2, -23.5, 0.55, -22.2, crateMat, true);
+                addBox(3.8, 1.35, 1.6, 20.5, 0.675, -22.2, crateMat, true);
+                addBox(2.2, 1.1, 2.2, 23.5, 0.55, -22.2, crateMat, true);
+
+                // 南側レーン（Z = +21.5 付近・北側と点対称／線対称で公平）
+                addBox(8.2, 3.2, 3.6, 0, 1.6, 21.8, cGray, true);
+                addBox(2.2, 1.1, 2.2, -5.4, 0.55, 21.8, crateMat, true);
+                addBox(2.2, 1.1, 2.2, 5.4, 0.55, 21.8, crateMat, true);
+                addBox(3.8, 1.35, 1.6, -20.5, 0.675, 22.2, crateMat, true);
+                addBox(2.2, 1.1, 2.2, -23.5, 0.55, 22.2, crateMat, true);
+                addBox(3.8, 1.35, 1.6, 20.5, 0.675, 22.2, crateMat, true);
+                addBox(2.2, 1.1, 2.2, 23.5, 0.55, 22.2, crateMat, true);
+
+                addExternalDuctTunnel(true, ductMat, tileMat, wainscotMat, dirtyConcMat, deskDrawerMat, grateMat);
+                addExternalDuctTunnel(false, ductMat, tileMat, wainscotMat, dirtyConcMat, deskDrawerMat, grateMat);
+
+                scene.add(mapGroup);
+                document.getElementById('hud-map-badge').textContent = MAPS.warehouse.name;
+            }
+
+            // =========================================================
+            // 6. 厳密な視線遮蔽物チェック＆オートファイア射撃
+            // =========================================================
+            function checkLineOfSight(origin, targetPoint, maxRange) {
+                const dir = new THREE.Vector3().subVectors(targetPoint, origin).normalize();
+                const dist = Math.min(origin.distanceTo(targetPoint), maxRange);
+                const ray = new THREE.Raycaster(origin, dir, 0.1, dist);
+                const wallHits = ray.intersectObjects(solidMeshes, true);
+                return !(wallHits.length > 0 && wallHits[0].distance < dist - 0.12);
+            }
+
+            function checkEnemyInClearSight(maxRange) {
+                const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion).normalize();
+                const ray = new THREE.Raycaster(camera.position.clone(), dir, 0.1, maxRange);
+                const enemyHits = ray.intersectObjects(enemyHitMeshes, false);
+                if (enemyHits.length === 0) return null;
+
+                const enemyDist = enemyHits[0].distance;
+                const wallHits = ray.intersectObjects(solidMeshes, true);
+                if (wallHits.length > 0 && wallHits[0].distance < enemyDist - 0.05) {
+                    return null;
+                }
+                return enemyHits[0];
+            }
+
+            function startReload() {
+                if (phase !== 'playing') return;
+                if (player.reloading || player.ammo >= WEAPON_SPEC.mag) return;
+                player.reloading = true;
+                player.reloadEnd = performance.now() + WEAPON_SPEC.reloadMs;
+                playSfx('reload');
+                updateHud();
+            }
+
+            function spawnTracer(from, to, color = 0xfde047) {
+                const geo = new THREE.BufferGeometry().setFromPoints([from.clone(), to.clone()]);
+                const mat = new THREE.LineBasicMaterial({ color: color, transparent: true, opacity: 0.9 });
+                const line = new THREE.Line(geo, mat);
+                scene.add(line);
+                tracerLines.push({ line: line, expireAt: performance.now() + 85 });
+            }
+
+            function flashHitMarker(isKill) {
+                const hm = document.getElementById('hit-marker');
+                hm.classList.toggle('kill', Boolean(isKill));
+                hm.classList.add('show');
+                clearTimeout(hm._t);
+                hm._t = setTimeout(() => hm.classList.remove('show'), 140);
+            }
+
+            function flashDamageVignette() {
+                const v = document.getElementById('damage-vignette');
+                v.style.opacity = '1';
+                clearTimeout(v._t);
+                v._t = setTimeout(() => { v.style.opacity = '0'; }, 240);
+            }
+
+            function fireWeapon() {
+                if (phase !== 'playing') return;
+                const now = performance.now();
+                if (player.reloading || now < player.nextFireAt) return;
+
+                if (player.ammo <= 0) {
+                    startReload();
+                    return;
+                }
+
+                const hit = checkEnemyInClearSight(WEAPON_SPEC.range);
+                if (!hit) return;
+
+                player.nextFireAt = now + WEAPON_SPEC.fireRate;
+                player.ammo--;
+                if (player.ammo <= 0) startReload();
+
+                player.pitch = Math.min(1.45, player.pitch + WEAPON_SPEC.recoil);
+                player.recoilKick = 0.075;
+                playSfx('ar');
+
+                const endPoint = hit.point;
+                const part = hit.object.userData.part;
+                const dmg = (part === 'head') ? WEAPON_SPEC.dmgHead : (part === 'leg') ? WEAPON_SPEC.dmgLeg : WEAPON_SPEC.dmgBody;
+                enemy.hp = Math.max(0, enemy.hp - dmg);
+                updateEnemyHpSprite();
+
+                enemyHpSprite.visible = true;
+                enemyHpHideAt = now + 1000;
+
+                playSfx('hit');
+                flashHitMarker(enemy.hp <= 0);
+
+                if (playMode === 'online') {
+                    sendPacket({ type: 'HIT', dmg: dmg, part: part });
+                    sendPacket({ type: 'SHOOT', from: camera.position.toArray(), to: endPoint.toArray() });
+                }
+                spawnTracer(camera.position.clone().add(new THREE.Vector3(0.18, -0.14, 0)), endPoint, 0xfde047);
+
+                if (enemy.hp <= 0) {
+                    finishMatch(true, `${part === 'head' ? 'ヘッドショット' : part === 'leg' ? '足' : '胴体'}ヒット！相手を撃破しました`);
+                }
+                updateHud();
+            }
+
+            // =========================================================
+            // 7. コリジョン（AABB + 斜めコンテナOBB）＆AI Bot
+            // =========================================================
+            function resolvePlayerMoveWithAutoStep(nextX, nextZ, currentFootY) {
+                let targetFloorY = 0;
+
+                for (const b of colliders) {
+                    const overlapX = (nextX + PLAYER_RADIUS > b.minX) && (nextX - PLAYER_RADIUS < b.maxX);
+                    const overlapZ = (nextZ + PLAYER_RADIUS > b.minZ) && (nextZ - PLAYER_RADIUS < b.maxZ);
+                    if (!overlapX || !overlapZ) continue;
+
+                    if (b.minY > currentFootY + PLAYER_HEIGHT * 0.85) continue;
+
+                    if (b.maxY <= currentFootY + AUTO_STEP_HEIGHT) {
+                        if (b.maxY > targetFloorY) targetFloorY = b.maxY;
+                        continue;
+                    }
+                    if (currentFootY >= b.maxY - 0.15) {
+                        if (b.maxY > targetFloorY) targetFloorY = b.maxY;
+                        continue;
+                    }
+
+                    const cx = Math.max(b.minX, Math.min(nextX, b.maxX));
+                    const cz = Math.max(b.minZ, Math.min(nextZ, b.maxZ));
+                    const dx = nextX - cx;
+                    const dz = nextZ - cz;
+                    const distSq = dx * dx + dz * dz;
+                    if (distSq < PLAYER_RADIUS * PLAYER_RADIUS) {
+                        const dist = Math.sqrt(distSq) || 0.001;
+                        const push = PLAYER_RADIUS - dist;
+                        nextX += (dx / dist) * push;
+                        nextZ += (dz / dist) * push;
+                    }
+                }
+
+                for (const c of obbContainers) {
+                    const dx = nextX - c.cx;
+                    const dy = (currentFootY + PLAYER_HEIGHT * 0.5) - c.cy;
+                    const dz = nextZ - c.cz;
+
+                    const lx = dx * c.cosA - dy * c.sinA;
+                    const ly = dx * c.sinA + dy * c.cosA;
+
+                    if (lx < -c.halfLen - PLAYER_RADIUS || lx > c.halfLen + PLAYER_RADIUS) continue;
+                    if (ly < -c.innerH / 2 - 1.2 || ly > c.innerH / 2 + 1.2) continue;
+
+                    const innerZLimit = c.halfWidth - c.wallThick / 2 - PLAYER_RADIUS;
+                    const outerZLimit = c.halfWidth + c.wallThick / 2 + PLAYER_RADIUS;
+
+                    if (Math.abs(dz) < outerZLimit && Math.abs(dz) > innerZLimit) {
+                        const distToInner = Math.abs(dz) - innerZLimit;
+                        const distToOuter = outerZLimit - Math.abs(dz);
+                        if (distToInner < distToOuter) {
+                            nextZ = c.cz + Math.sign(dz) * innerZLimit;
+                        } else {
+                            nextZ = c.cz + Math.sign(dz) * outerZLimit;
+                        }
+                    }
+
+                    if (Math.abs(dz) <= innerZLimit + 0.08 && lx >= -c.halfLen && lx <= c.halfLen) {
+                        const t = (nextX - c.lowX) / (c.highX - c.lowX);
+                        const clampedT = Math.max(0, Math.min(1, t));
+                        const slopeY = c.startY + (c.endY - c.startY) * clampedT;
+                        if (slopeY > targetFloorY && slopeY <= currentFootY + AUTO_STEP_HEIGHT) {
+                            targetFloorY = slopeY;
+                        }
+                    }
+                }
+
+                return { x: nextX, z: nextZ, floorY: targetFloorY };
+            }
+
+            function updatePlayer(dt, now) {
+                if (phase !== 'playing' && phase !== 'countdown') return;
+
+                if (phase === 'countdown') {
+                    camera.position.copy(player.pos);
+                    camera.rotation.y = player.yaw;
+                    camera.rotation.x = player.pitch;
+                    document.getElementById('crosshair').classList.remove('target-locked');
+                    return;
+                }
+
+                if (player.reloading && now >= player.reloadEnd) {
+                    player.ammo = WEAPON_SPEC.mag;
+                    player.reloading = false;
+                    updateHud();
+                }
+
+                let mx = joyVec.x;
+                let mz = joyVec.y;
+                if (keys['KeyW'] || keys['ArrowUp']) mz -= 1;
+                if (keys['KeyS'] || keys['ArrowDown']) mz += 1;
+                if (keys['KeyA'] || keys['ArrowLeft']) mx -= 1;
+                if (keys['KeyD'] || keys['ArrowRight']) mx += 1;
+
+                const len = Math.hypot(mx, mz);
+                if (len > 1) { mx /= len; mz /= len; }
+
+                const sinY = Math.sin(player.yaw);
+                const cosY = Math.cos(player.yaw);
+                const vx = (mx * cosY + mz * sinY) * MOVE_SPEED;
+                const vz = (-mx * sinY + mz * cosY) * MOVE_SPEED;
+
+                const res = resolvePlayerMoveWithAutoStep(player.pos.x + vx * dt, player.pos.z + vz * dt, player.footY);
+                player.pos.x = res.x;
+                player.pos.z = res.z;
+
+                if (res.floorY > player.footY) {
+                    player.footY += (res.floorY - player.footY) * Math.min(1, dt * 14);
+                    player.velY = 0;
+                    player.grounded = true;
+                } else if (player.footY > res.floorY) {
+                    player.velY -= GRAVITY * dt;
+                    player.footY += player.velY * dt;
+                    if (player.footY <= res.floorY) {
+                        player.footY = res.floorY;
+                        player.velY = 0;
+                        player.grounded = true;
+                    }
+                }
+
+                player.pos.y = player.footY + PLAYER_HEIGHT;
+                camera.position.copy(player.pos);
+                camera.rotation.y = player.yaw;
+                camera.rotation.x = player.pitch;
+
+                if (len > 0.1 && player.grounded) player.walkBob += dt * 10;
+                player.recoilKick *= Math.pow(0.05, dt);
+                const reloadDrop = player.reloading ? -0.1 : 0;
+                const reloadTilt = player.reloading ? -0.35 : 0;
+
+                viewModelGroup.position.set(
+                    GUN_BASE_POS.x + Math.sin(player.walkBob) * 0.012,
+                    GUN_BASE_POS.y + Math.abs(Math.cos(player.walkBob)) * 0.012 - player.recoilKick * 0.25 + reloadDrop,
+                    GUN_BASE_POS.z + player.recoilKick * 0.55
+                );
+                viewModelGroup.rotation.set(
+                    GUN_BASE_ROT.x + player.recoilKick * 0.8 + reloadTilt,
+                    GUN_BASE_ROT.y,
+                    GUN_BASE_ROT.z
+                );
+
+                const sightHit = checkEnemyInClearSight(WEAPON_SPEC.range);
+                document.getElementById('crosshair').classList.toggle('target-locked', Boolean(sightHit));
+                if (sightHit) fireWeapon();
+
+                if (playMode === 'online' && now - lastStateSentAt >= 50) {
+                    lastStateSentAt = now;
+                    sendPacket({
+                        type: 'POS',
+                        x: player.pos.x,
+                        y: player.footY,
+                        z: player.pos.z,
+                        yaw: player.yaw
+                    });
+                }
+            }
+
+            function updateEnemy(dt, now) {
+                if (phase !== 'playing' && phase !== 'countdown') return;
+
+                if (enemyHpSprite && enemyHpSprite.visible && now >= enemyHpHideAt) {
+                    enemyHpSprite.visible = false;
+                }
+
+                const oldX = enemy.pos.x;
+                const oldZ = enemy.pos.z;
+
+                if (phase === 'playing') {
+                    if (playMode === 'ai') {
+                        const enemyEye = enemy.pos.clone().add(new THREE.Vector3(0, 1.5, 0));
+                        const hasLOS = checkLineOfSight(enemyEye, player.pos, WEAPON_SPEC.range);
+                        const dx = player.pos.x - enemy.pos.x;
+                        const dz = player.pos.z - enemy.pos.z;
+                        const dist = Math.hypot(dx, dz) || 1;
+                        enemy.yaw = Math.atan2(dx, dz);
+
+                        let moveX = enemy.aiDir.x;
+                        let moveZ = enemy.aiDir.z;
+
+                        if (hasLOS) {
+                            if (now >= enemy.aiNextStrafeFlip) {
+                                enemy.aiNextStrafeFlip = now + 900 + Math.random() * 800;
+                                enemy.aiStrafeSign = -enemy.aiStrafeSign;
+                            }
+                            moveX = (-dz / dist) * enemy.aiStrafeSign;
+                            moveZ = (dx / dist) * enemy.aiStrafeSign;
+                        } else if (now >= enemy.aiNextMoveAt) {
+                            enemy.aiNextMoveAt = now + 850 + Math.random() * 650;
+                            const jitter = (Math.random() - 0.5) * 0.9;
+                            const baseAngle = Math.atan2(dz, dx) + jitter;
+                            enemy.aiDir.set(Math.cos(baseAngle), 0, Math.sin(baseAngle));
+                            moveX = enemy.aiDir.x;
+                            moveZ = enemy.aiDir.z;
+                        }
+
+                        const prevX = enemy.pos.x;
+                        const prevZ = enemy.pos.z;
+                        const speed = hasLOS ? 3.9 : 4.8;
+                        const targetX = Math.max(-44, Math.min(44, prevX + moveX * speed * dt));
+                        const targetZ = Math.max(-29.5, Math.min(29.5, prevZ + moveZ * speed * dt));
+                        const res = resolvePlayerMoveWithAutoStep(targetX, targetZ, enemy.pos.y);
+
+                        const movedDist = Math.hypot(res.x - prevX, res.z - prevZ);
+                        enemy.pos.x = res.x;
+                        enemy.pos.z = res.z;
+                        enemy.pos.y += (res.floorY - enemy.pos.y) * Math.min(1, dt * 10);
+
+                        if (movedDist < speed * dt * 0.35) {
+                            const turn = Math.random() > 0.5 ? Math.PI / 2 : -Math.PI / 2;
+                            const curAng = Math.atan2(enemy.aiDir.z, enemy.aiDir.x) + turn;
+                            enemy.aiDir.set(Math.cos(curAng), 0, Math.sin(curAng));
+                            enemy.aiStrafeSign = -enemy.aiStrafeSign;
+                            enemy.aiNextMoveAt = now + 600;
+                        }
+
+                        if (now >= enemy.aiNextFireAt) {
+                            if (hasLOS) {
+                                enemy.aiNextFireAt = now + 1450 + Math.random() * 650;
+                                const to = player.pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * 1.4, -0.2, (Math.random() - 0.5) * 1.4));
+                                spawnTracer(enemyEye, to, 0xfb7185);
+                                if (Math.random() < 0.32) {
+                                    const aiDmg = 7 + Math.floor(Math.random() * 4);
+                                    player.hp = Math.max(0, player.hp - aiDmg);
+                                    flashDamageVignette();
+                                    updateHud();
+                                    if (player.hp <= 0) {
+                                        finishMatch(false, 'AI Botに倒されました。遮蔽物を活用してリベンジしましょう！');
+                                    }
+                                }
+                            } else {
+                                enemy.aiNextFireAt = now + 450;
+                            }
+                        }
+                    } else {
+                        enemy.pos.lerp(enemy.targetPos, Math.min(1, dt * 14));
+                    }
+                }
+
+                // 敵兵士の歩行アニメーション（移動量に応じて脚を前後に振る）
+                const frameMoveDist = Math.hypot(enemy.pos.x - oldX, enemy.pos.z - oldZ);
+                if (enemyLeftLegPivot && enemyRightLegPivot) {
+                    if (frameMoveDist > 0.008) {
+                        enemy.walkPhase += frameMoveDist * 2.2;
+                        const swing = Math.sin(enemy.walkPhase) * 0.42;
+                        enemyLeftLegPivot.rotation.x = swing;
+                        enemyRightLegPivot.rotation.x = -swing;
+                    } else {
+                        enemyLeftLegPivot.rotation.x *= 0.85;
+                        enemyRightLegPivot.rotation.x *= 0.85;
+                    }
+                }
+
+                enemyGroup.position.copy(enemy.pos);
+                enemyGroup.rotation.y = enemy.yaw;
+            }
+
+            function loop(now) {
+                requestAnimationFrame(loop);
+                const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+                lastFrameTime = now;
+
+                updatePlayer(dt, now);
+                updateEnemy(dt, now);
+
+                for (let i = tracerLines.length - 1; i >= 0; i--) {
+                    if (now >= tracerLines[i].expireAt) {
+                        scene.remove(tracerLines[i].line);
+                        tracerLines[i].line.geometry.dispose();
+                        tracerLines[i].line.material.dispose();
+                        tracerLines.splice(i, 1);
+                    }
+                }
+
+                renderer.render(scene, camera);
+            }
+
+            // =========================================================
+            // 8. HUD・画面遷移・3-2-1-GO カウントダウン
+            // =========================================================
+            function updateHud() {
+                const myIcon = getMyColorNum() === 1 ? '🔴' : '🔵';
+                const oppIcon = getOppColorNum() === 1 ? '🔴' : '🔵';
+                document.getElementById('hud-self-name').textContent = `${myIcon} ${myName || 'あなた'}`;
+                document.getElementById('hud-enemy-name').textContent = `${oppIcon} ${oppName || '相手'}`;
+                document.getElementById('hud-self-hp-text').textContent = player.hp;
+                document.getElementById('hud-enemy-hp-text').textContent = enemy.hp;
+                document.getElementById('hud-self-hp-bar').style.width = `${player.hp}%`;
+                document.getElementById('hud-enemy-hp-bar').style.width = `${enemy.hp}%`;
+                document.getElementById('hud-reload-status').classList.toggle('hidden', !player.reloading);
+                document.getElementById('hud-ammo-text').textContent = `${player.ammo} / ${WEAPON_SPEC.mag}`;
+            }
+
+            function startMatch(nextHostColor) {
+                clearInterval(countdownTimer);
+                if (nextHostColor === 1 || nextHostColor === 2) {
+                    hostColor = nextHostColor;
+                }
+                matchCount++;
+                updateEnemyTeamColor();
+
+                const m = MAPS.warehouse;
+                const mySide = getMySide();
+                const mySpawn = (mySide === 'red') ? m.redSpawn : m.blueSpawn;
+                const oppSpawn = (mySide === 'red') ? m.blueSpawn : m.redSpawn;
+
+                player.footY = 0;
+                player.velY = 0;
+                player.pos.set(mySpawn[0], PLAYER_HEIGHT, mySpawn[2]);
+                player.yaw = (mySide === 'red') ? m.redYaw : m.blueYaw;
+                player.pitch = 0;
+                player.hp = 100;
+                player.reloading = false;
+                player.ammo = WEAPON_SPEC.mag;
+
+                enemy.pos.set(oppSpawn[0], 0, oppSpawn[2]);
+                enemy.targetPos.copy(enemy.pos);
+                enemy.yaw = (mySide === 'red') ? m.blueYaw : m.redYaw;
+                enemy.hp = 100;
+                enemy.walkPhase = 0;
+                enemy.aiNextFireAt = performance.now() + 1800;
+
+                enemyHpSprite.visible = false;
+                enemyHpHideAt = 0;
+                updateEnemyHpSprite();
+
+                phase = 'countdown';
+                document.getElementById('ui-shell').classList.add('hidden');
+                document.getElementById('hud-layer').classList.remove('hidden');
+                document.getElementById('resultModal').classList.add('hidden');
+                updateHud();
+
+                const ov = document.getElementById('countdown-overlay');
+                const txt = document.getElementById('countdown-text');
+                const sub = document.getElementById('countdown-sub');
+                ov.classList.remove('hidden');
+                ov.style.opacity = '1';
+                txt.classList.remove('go');
+                let count = 3;
+                txt.textContent = String(count);
+                sub.textContent = mySide === 'red' ? 'ウェアハウス（🔴 赤）' : 'ウェアハウス（🔵 青）';
+                playSfx('beep');
+
+                countdownTimer = setInterval(() => {
+                    count--;
+                    if (count > 0) {
+                        txt.textContent = String(count);
+                        playSfx('beep');
+                    } else if (count === 0) {
+                        txt.textContent = 'GO!';
+                        txt.classList.add('go');
+                        sub.textContent = '戦闘開始！';
+                        playSfx('go');
+                        phase = 'playing';
+                        setTimeout(() => {
+                            ov.style.opacity = '0';
+                            setTimeout(() => ov.classList.add('hidden'), 350);
+                        }, 550);
+                        clearInterval(countdownTimer);
+                    }
+                }, 950);
+            }
+
+            function finishMatch(didWin, desc) {
+                if (phase === 'finished') return;
+                clearInterval(countdownTimer);
+                phase = 'finished';
+                document.getElementById('countdown-overlay').classList.add('hidden');
+                document.getElementById('hud-layer').classList.add('hidden');
+                document.getElementById('ui-shell').classList.remove('hidden');
+                document.getElementById('ui-shell').classList.add('interactive-bg');
+
+                const myIcon = getMyColorNum() === 1 ? '🔴' : '🔵';
+                const badge = document.getElementById('result-badge');
+                badge.textContent = didWin ? `${myIcon} VICTORY` : `${myIcon} DEFEAT`;
+                badge.className = `result-badge ${didWin ? 'win' : 'lose'}`;
+                document.getElementById('result-title').textContent = didWin ? 'あなたの勝利！' : '敗北…';
+                document.getElementById('result-desc').textContent = desc || '';
+
+                const onlinePanel = document.getElementById('rematch-online-panel');
+                const rematchBtn = document.getElementById('btn-result-rematch');
+                if (playMode === 'online') {
+                    onlinePanel.classList.remove('hidden');
+                    rematchSelection = { mode: 'swap', initiatorColor: getMyColorNum() };
+                    renderRematchOptionsUI();
+                    rematchBtn.textContent = '🔄 次の対戦の準備画面へ';
+                } else {
+                    onlinePanel.classList.add('hidden');
+                    rematchBtn.textContent = '🔄 もう一戦する（赤・青交代）';
+                }
+
+                document.getElementById('resultModal').classList.remove('hidden');
+            }
+
+            function renderWaitingUI() {
+                document.getElementById('waiting-online-id-area').classList.toggle('hidden', playMode === 'ai');
+                document.getElementById('wait-name-edit-wrap').classList.toggle('hidden', playMode === 'ai');
+                document.getElementById('waiting-room-id').textContent = currentRoomId || '--------';
+                document.getElementById('header-room-id').textContent = currentRoomId || '--------';
+
+                const myIsRed = getMyColorNum() === 1;
+                const redName = myIsRed ? myName : (playMode === 'ai' ? 'AI Bot（練習用）' : oppName);
+                const blueName = myIsRed ? (playMode === 'ai' ? 'AI Bot（練習用）' : oppName) : myName;
+                const redReady = myIsRed ? myReady : (playMode === 'ai' ? true : oppReady);
+                const blueReady = myIsRed ? (playMode === 'ai' ? true : oppReady) : myReady;
+
+                document.getElementById('wait-red-name').textContent = redName;
+                document.getElementById('wait-blue-name').textContent = blueName;
+
+                const bRed = document.getElementById('wait-red-badge');
+                const bBlue = document.getElementById('wait-blue-badge');
+                bRed.textContent = (playMode === 'ai' && !myIsRed) ? '常時待機 ✔' : (redReady ? '準備完了 ✔' : '待機中');
+                bRed.className = `seat-badge ${redReady ? 'ready' : ''}`;
+                bBlue.textContent = (playMode === 'ai' && myIsRed) ? '常時待機 ✔' : (blueReady ? '準備完了 ✔' : '待機中');
+                bBlue.className = `seat-badge ${blueReady ? 'ready' : ''}`;
+
+                const btnReady = document.getElementById('btn-toggle-ready');
+                btnReady.classList.toggle('is-ready', myReady);
+                document.getElementById('btn-toggle-ready-text').textContent =
+                    playMode === 'ai' ? '🚀 戦闘開始（AI練習）' : (myReady ? '⏳ 準備完了済み（タップで解除）' : '✅ 準備完了（出撃）');
+
+                document.getElementById('wait-status-text').textContent =
+                    playMode === 'ai' ? 'ウェアハウスで出撃！' :
+                    (conn && conn.open ? '両者入室済み！準備完了で開始' : '対戦相手の入室を待っています');
+            }
+
+            function showScreen(screen) {
+                document.getElementById('screenLobby').classList.toggle('hidden', screen !== 'lobby');
+                document.getElementById('screenWaiting').classList.toggle('hidden', screen !== 'waiting');
+                document.getElementById('header-sub-bar').classList.toggle('hidden', screen === 'lobby');
+                document.getElementById('btn-leave-room').classList.toggle('hidden', screen === 'lobby');
+                document.getElementById('ui-shell').classList.remove('hidden');
+                document.getElementById('ui-shell').classList.add('interactive-bg');
+                document.getElementById('hud-layer').classList.add('hidden');
+                if (screen === 'waiting') renderWaitingUI();
+            }
+
+            // =========================================================
+            // 9. PeerJS WebRTC P2P 通信基盤
+            // =========================================================
+            function sendPacket(obj) {
+                if (playMode === 'online' && conn && conn.open) {
+                    try { conn.send(obj); } catch (e) {}
+                }
+            }
+
+            function cleanupNet() {
+                clearInterval(heartbeatTimer); heartbeatTimer = null;
+                clearTimeout(guestRetryTimer); guestRetryTimer = null;
+                if (conn) { try { conn.close(); } catch (e) {} conn = null; }
+                if (peer) { try { peer.destroy(); } catch (e) {} peer = null; }
+            }
+
+            function startHeartbeat() {
+                clearInterval(heartbeatTimer);
+                lastPongAt = Date.now();
+                heartbeatTimer = setInterval(() => {
+                    if (playMode === 'online' && conn && conn.open) sendPacket({ type: 'PING' });
+                }, 2000);
+            }
+
+            function setupConn(c) {
+                conn = c;
+                c.on('open', () => {
+                    lastPongAt = Date.now();
+                    setConnBadge('connected', '接続済み');
+                    startHeartbeat();
+                    sendPacket({ type: 'HELLO', name: myName, ready: myReady, hostColor: hostColor });
+                    renderWaitingUI();
+                });
+                c.on('data', handlePacket);
+                c.on('close', () => {
+                    if (intentionalLeave) return;
+                    conn = null;
+                    setConnBadge('waiting', '再接続待ち');
+                    renderWaitingUI();
+                    if (!isHost) {
+                        guestRetryTimer = setTimeout(() => {
+                            if (peer && !peer.destroyed && currentRoomId) setupConn(peer.connect(PEER_PREFIX + currentRoomId, { reliable: true }));
+                        }, 1500);
+                    }
+                });
+            }
+
+            function handlePacket(d) {
+                if (!d || typeof d !== 'object') return;
+                if (d.type === 'PING') { sendPacket({ type: 'PONG' }); return; }
+                if (d.type === 'PONG') { lastPongAt = Date.now(); return; }
+
+                if (d.type === 'REMATCH_SEL' && d.selection) {
+                    rematchSelection = d.selection;
+                    renderRematchOptionsUI();
+                    return;
+                }
+
+                if (d.type === 'HELLO' || d.type === 'PREP_UPDATE') {
+                    if (d.name) oppName = sanitizeName(d.name);
+                    if (typeof d.ready === 'boolean') oppReady = d.ready;
+                    if (!isHost && (d.hostColor === 1 || d.hostColor === 2)) hostColor = d.hostColor;
+                    if (d.rematchSelection) {
+                        rematchSelection = d.rematchSelection;
+                        renderRematchOptionsUI();
+                    }
+                    renderWaitingUI();
+
+                    if (isHost && myReady && oppReady && phase === 'waiting') {
+                        const nextHostColor = matchCount > 0 ? resolveNextHostColor() : hostColor;
+                        hostColor = nextHostColor;
+                        sendPacket({ type: 'START_MATCH', hostColor: hostColor });
+                        startMatch(hostColor);
+                    }
+                } else if (d.type === 'START_MATCH') {
+                    startMatch(d.hostColor === 1 || d.hostColor === 2 ? d.hostColor : hostColor);
+                } else if (d.type === 'POS') {
+                    enemy.targetPos.set(d.x, d.y, d.z);
+                    enemy.yaw = d.yaw;
+                } else if (d.type === 'SHOOT') {
+                    spawnTracer(new THREE.Vector3(...d.from), new THREE.Vector3(...d.to), 0xfb7185);
+                } else if (d.type === 'HIT') {
+                    player.hp = Math.max(0, player.hp - (typeof d.dmg === 'number' ? d.dmg : WEAPON_SPEC.dmgBody));
+                    flashDamageVignette();
+                    updateHud();
+                    if (player.hp <= 0) finishMatch(false, '相手に倒されました！');
+                } else if (d.type === 'PEER_LEFT') {
+                    showToast('相手がルームから退出しました', 'warning');
+                    leaveToLobby();
+                }
+            }
+
+            function createRoom() {
+                getAudioCtx();
+                playMode = 'online';
+                isHost = true;
+                matchCount = 0;
+                hostColor = resolveColorChoice(lobbyColorChoice);
+                rematchSelection = { mode: 'swap', initiatorColor: hostColor };
+                myName = sanitizeName(document.getElementById('input-player-name').value);
+                currentRoomId = generateRoomId();
+                myReady = false; oppReady = false; oppName = '待機中...';
+                phase = 'waiting';
+                showScreen('waiting');
+                setConnBadge('waiting', '接続待ち');
+
+                cleanupNet();
+                peer = new Peer(PEER_PREFIX + currentRoomId, PEER_CONFIG);
+                peer.on('open', () => showToast(`ルーム ${currentRoomId} を作成しました`, 'success'));
+                peer.on('connection', (incoming) => setupConn(incoming));
+                peer.on('error', () => showToast('通信エラーが発生しました', 'error'));
+            }
+
+            function joinRoom(rawId) {
+                getAudioCtx();
+                const roomId = sanitizeRoomId(rawId);
+                if (roomId.length < 4) { showToast('正しいルームIDを入力してください', 'warning'); return; }
+                playMode = 'online';
+                isHost = false;
+                matchCount = 0;
+                hostColor = 1;
+                rematchSelection = { mode: 'swap', initiatorColor: 2 };
+                myName = sanitizeName(document.getElementById('input-player-name').value);
+                currentRoomId = roomId;
+                myReady = false; oppReady = false; oppName = '接続中...';
+                phase = 'waiting';
+                showScreen('waiting');
+                setConnBadge('waiting', '接続中...');
+
+                cleanupNet();
+                peer = new Peer(PEER_CONFIG);
+                peer.on('open', () => setupConn(peer.connect(PEER_PREFIX + roomId, { reliable: true })));
+                peer.on('error', () => showToast('ルームへの接続に失敗しました', 'error'));
+            }
+
+            function leaveToLobby() {
+                intentionalLeave = true;
+                clearInterval(countdownTimer);
+                sendPacket({ type: 'PEER_LEFT' });
+                cleanupNet();
+                playMode = 'online';
+                phase = 'lobby';
+                currentRoomId = '';
+                myReady = false; oppReady = false;
+                matchCount = 0;
+                hostColor = 1;
+                document.getElementById('leave-modal').classList.add('hidden');
+                document.getElementById('resultModal').classList.add('hidden');
+                document.getElementById('countdown-overlay').classList.add('hidden');
+                showScreen('lobby');
+                intentionalLeave = false;
+            }
+
+            // =========================================================
+            // 10. イベントバインド
+            // =========================================================
+            function bindEvents() {
+                document.querySelectorAll('#lobby-color-seg .color-seg-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        lobbyColorChoice = btn.dataset.colorChoice;
+                        document.querySelectorAll('#lobby-color-seg .color-seg-btn').forEach(b => {
+                            b.classList.toggle('active', b === btn);
+                        });
+                    });
+                });
+
+                document.querySelectorAll('#rematch-opt-grid .rematch-opt-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const mode = btn.dataset.rematchMode;
+                        rematchSelection = { mode: mode, initiatorColor: getMyColorNum() };
+                        renderRematchOptionsUI();
+                        sendPacket({ type: 'REMATCH_SEL', selection: rematchSelection });
+                    });
+                });
+
+                const openSettings = () => {
+                    updateSensitivityUI();
+                    document.getElementById('settings-modal').classList.remove('hidden');
+                };
+                document.getElementById('btn-open-settings').addEventListener('click', openSettings);
+                document.getElementById('btn-hud-settings').addEventListener('click', openSettings);
+                document.getElementById('btn-close-settings').addEventListener('click', () => {
+                    document.getElementById('settings-modal').classList.add('hidden');
+                });
+                document.getElementById('btn-reset-sens').addEventListener('click', () => {
+                    saveSensitivity(1.0);
+                    showToast('感度を標準（1.00x）に戻しました', 'info');
+                });
+                document.getElementById('sens-slider').addEventListener('input', (e) => {
+                    saveSensitivity(parseFloat(e.target.value));
+                });
+
+                const toggleSound = () => {
+                    soundEnabled = !soundEnabled;
+                    document.getElementById('sound-icon').textContent = soundEnabled ? '🔊' : '🔇';
+                    document.getElementById('sound-label').textContent = soundEnabled ? '音ON' : '音OFF';
+                    document.getElementById('btn-hud-sound').textContent = soundEnabled ? '🔊' : '🔇';
+                };
+                document.getElementById('btn-toggle-sound').addEventListener('click', toggleSound);
+                document.getElementById('btn-hud-sound').addEventListener('click', toggleSound);
+
+                document.getElementById('btn-create-room').addEventListener('click', createRoom);
+                document.getElementById('btn-join-room').addEventListener('click', () => joinRoom(document.getElementById('input-room-id').value));
+                document.getElementById('btn-ai-mode').addEventListener('click', () => {
+                    getAudioCtx();
+                    playMode = 'ai';
+                    isHost = true;
+                    matchCount = 0;
+                    hostColor = resolveColorChoice(lobbyColorChoice);
+                    myName = sanitizeName(document.getElementById('input-player-name').value);
+                    oppName = 'AI Bot（練習用）';
+                    myReady = false;
+                    phase = 'waiting';
+                    showScreen('waiting');
+                    setConnBadge('ai', 'AI対戦（練習用）');
+                });
+
+                const copyLink = () => {
+                    const u = new URL(window.location.href);
+                    u.searchParams.set('room', currentRoomId);
+                    copyText(u.toString(), '招待リンクをコピーしました！');
+                };
+                document.getElementById('btn-copy-link').addEventListener('click', copyLink);
+                document.getElementById('btn-header-copy-room').addEventListener('click', copyLink);
+                document.getElementById('btn-copy-id').addEventListener('click', () => copyText(currentRoomId, `ID「${currentRoomId}」をコピーしました`));
+
+                document.getElementById('btn-invite-sns').addEventListener('click', () => {
+                    const u = new URL(window.location.href);
+                    u.searchParams.set('room', currentRoomId);
+                    const text = `【HYPER FPS DUEL】1vs1 3D FPS（ウェアハウス）で対戦しよう！\nルームID: ${currentRoomId}\n${u.toString()}`;
+                    document.getElementById('btn-sns-direct-line').href = `https://line.me/R/share?text=${encodeURIComponent(text)}`;
+                    document.getElementById('btn-sns-direct-x').href = `https://x.com/intent/post?text=${encodeURIComponent(text)}`;
+                    document.getElementById('sns-invite-modal').classList.remove('hidden');
+                });
+                document.getElementById('btn-sns-copy-all').addEventListener('click', () => {
+                    const u = new URL(window.location.href);
+                    u.searchParams.set('room', currentRoomId);
+                    copyText(`【HYPER FPS DUEL】ルームID: ${currentRoomId}\n${u.toString()}`, '招待文＋URLをコピーしました');
+                    document.getElementById('sns-invite-modal').classList.add('hidden');
+                });
+                document.getElementById('btn-close-sns-modal').addEventListener('click', () => document.getElementById('sns-invite-modal').classList.add('hidden'));
+
+                document.getElementById('btn-waiting-name-edit').addEventListener('click', () => {
+                    myName = sanitizeName(document.getElementById('input-waiting-name').value);
+                    sendPacket({ type: 'PREP_UPDATE', name: myName });
+                    renderWaitingUI();
+                    showToast(`名前を「${myName}」に変更しました`, 'success');
+                });
+
+                document.getElementById('btn-toggle-ready').addEventListener('click', () => {
+                    if (playMode === 'ai') {
+                        startMatch(hostColor);
+                        return;
+                    }
+                    myReady = !myReady;
+                    sendPacket({ type: 'PREP_UPDATE', name: myName, ready: myReady, hostColor: hostColor, rematchSelection: rematchSelection });
+                    renderWaitingUI();
+                    if (isHost && myReady && oppReady) {
+                        const nextHostColor = matchCount > 0 ? resolveNextHostColor() : hostColor;
+                        hostColor = nextHostColor;
+                        sendPacket({ type: 'START_MATCH', hostColor: hostColor });
+                        startMatch(hostColor);
+                    }
+                });
+
+                const openLeave = () => document.getElementById('leave-modal').classList.remove('hidden');
+                document.getElementById('btn-leave-room').addEventListener('click', openLeave);
+                document.getElementById('btn-waiting-leave').addEventListener('click', openLeave);
+                document.getElementById('btn-hud-leave').addEventListener('click', openLeave);
+                document.getElementById('btn-result-lobby').addEventListener('click', leaveToLobby);
+                document.getElementById('btn-cancel-leave').addEventListener('click', () => document.getElementById('leave-modal').classList.add('hidden'));
+                document.getElementById('btn-confirm-leave').addEventListener('click', leaveToLobby);
+
+                document.getElementById('btn-result-rematch').addEventListener('click', () => {
+                    document.getElementById('resultModal').classList.add('hidden');
+                    if (playMode === 'ai') {
+                        hostColor = hostColor === 1 ? 2 : 1;
+                        startMatch(hostColor);
+                        return;
+                    }
+                    myReady = false; oppReady = false;
+                    phase = 'waiting';
+                    sendPacket({ type: 'PREP_UPDATE', ready: false, rematchSelection: rematchSelection });
+                    showScreen('waiting');
+                });
+
+                const joyPad = document.getElementById('joystick-pad');
+                const joyKnob = document.getElementById('joystick-knob');
+                const maxJoyR = 40;
+
+                function updateJoyFromClient(clientX, clientY) {
+                    const dx = clientX - joyCenter.x;
+                    const dy = clientY - joyCenter.y;
+                    const dist = Math.min(maxJoyR, Math.hypot(dx, dy));
+                    const ang = Math.atan2(dy, dx);
+                    const kx = Math.cos(ang) * dist;
+                    const ky = Math.sin(ang) * dist;
+                    joyKnob.style.transform = `translate(calc(-50% + ${kx}px), calc(-50% + ${ky}px))`;
+                    joyVec = { x: kx / maxJoyR, y: ky / maxJoyR };
+                }
+
+                function resetJoy() {
+                    joyTouchId = null;
+                    joyMouseActive = false;
+                    joyVec = { x: 0, y: 0 };
+                    joyPad.classList.remove('active');
+                    joyKnob.style.transform = 'translate(-50%, -50%)';
+                }
+
+                joyPad.addEventListener('touchstart', (e) => {
+                    if (joyTouchId !== null) return;
+                    const t = e.changedTouches[0];
+                    const rect = joyPad.getBoundingClientRect();
+                    joyCenter = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+                    joyTouchId = t.identifier;
+                    joyPad.classList.add('active');
+                    updateJoyFromClient(t.clientX, t.clientY);
+                    e.stopPropagation();
+                    e.preventDefault();
+                }, { passive: false });
+
+                window.addEventListener('touchmove', (e) => {
+                    if (joyTouchId === null) return;
+                    for (const t of e.changedTouches) {
+                        if (t.identifier === joyTouchId) {
+                            updateJoyFromClient(t.clientX, t.clientY);
+                            e.preventDefault();
+                        }
+                    }
+                }, { passive: false });
+
+                const endJoyTouch = (e) => {
+                    if (joyTouchId === null) return;
+                    for (const t of e.changedTouches) {
+                        if (t.identifier === joyTouchId) resetJoy();
+                    }
+                };
+                window.addEventListener('touchend', endJoyTouch);
+                window.addEventListener('touchcancel', endJoyTouch);
+
+                joyPad.addEventListener('mousedown', (e) => {
+                    const rect = joyPad.getBoundingClientRect();
+                    joyCenter = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+                    joyMouseActive = true;
+                    joyPad.classList.add('active');
+                    updateJoyFromClient(e.clientX, e.clientY);
+                    e.stopPropagation();
+                    e.preventDefault();
+                });
+
+                const aimZone = document.getElementById('aim-zone');
+                aimZone.addEventListener('touchstart', (e) => {
+                    if (lookTouchId !== null) return;
+                    const t = e.changedTouches[0];
+                    lookTouchId = t.identifier;
+                    lookLast = { x: t.clientX, y: t.clientY };
+                    e.preventDefault();
+                }, { passive: false });
+
+                aimZone.addEventListener('touchmove', (e) => {
+                    for (const t of e.changedTouches) {
+                        if (t.identifier === lookTouchId) {
+                            const sens = BASE_TOUCH_SENS * sensMultiplier;
+                            player.yaw -= (t.clientX - lookLast.x) * sens;
+                            player.pitch = Math.max(-1.4, Math.min(1.4, player.pitch - (t.clientY - lookLast.y) * sens));
+                            lookLast = { x: t.clientX, y: t.clientY };
+                            e.preventDefault();
+                        }
+                    }
+                }, { passive: false });
+
+                const endLook = (e) => {
+                    for (const t of e.changedTouches) {
+                        if (t.identifier === lookTouchId) lookTouchId = null;
+                    }
+                };
+                aimZone.addEventListener('touchend', endLook);
+                aimZone.addEventListener('touchcancel', endLook);
+
+                document.getElementById('btn-reload').addEventListener('click', startReload);
+
+                window.addEventListener('keydown', (e) => {
+                    keys[e.code] = true;
+                    if (e.code === 'KeyR') startReload();
+                });
+                window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+                window.addEventListener('mouseup', () => {
+                    mouseLooking = false;
+                    if (joyMouseActive) resetJoy();
+                });
+                aimZone.addEventListener('mousedown', (e) => {
+                    mouseLooking = true;
+                    lookLast = { x: e.clientX, y: e.clientY };
+                });
+                window.addEventListener('mousemove', (e) => {
+                    if (joyMouseActive) {
+                        updateJoyFromClient(e.clientX, e.clientY);
+                        return;
+                    }
+                    if (!mouseLooking || (phase !== 'playing' && phase !== 'countdown')) return;
+                    const sens = BASE_MOUSE_SENS * sensMultiplier;
+                    player.yaw -= (e.clientX - lookLast.x) * sens;
+                    player.pitch = Math.max(-1.4, Math.min(1.4, player.pitch - (e.clientY - lookLast.y) * sens));
+                    lookLast = { x: e.clientX, y: e.clientY };
+                });
+            }
+
+            function bootstrap() {
+                initThree();
+                updateSensitivityUI();
+                bindEvents();
+                loop(performance.now());
+
+                const urlRoom = new URLSearchParams(window.location.search).get('room');
+                if (urlRoom && sanitizeRoomId(urlRoom).length >= 4) {
+                    document.getElementById('input-room-id').value = sanitizeRoomId(urlRoom);
+                    joinRoom(urlRoom);
+                } else {
+                    showScreen('lobby');
+                }
+            }
+
+            window.onload = bootstrap;
+        })();
+    </script>
+</body>
+</html>
